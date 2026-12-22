@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unterrichtsbildschirm</title>
+<meta name="claude:search" content="Ein Unterrichtsbildschirm für Beamer und iPad, ähnlich wie Classroomscreen: Links ein großes PDF, etwa eine Präsentation oder ein Arbeitsblatt, rechts Arbeitsform mit Symbolen, Timer, Lautstärkeampel und eine Liste für Störungen mit gelber und roter Markierung. Läuft offline.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Unterricht">
+<meta name="theme-color" content="#1d7268">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/app-180.png">
+<style>
+/* IDEA: das Pult der Lehrkraft am Beamer – links die Tafel (PDF), rechts eine ruhige Spalte mit dem, was die Klasse gerade wissen muss
+   COLOUR: Schulfarben gedämpft: Petrol als Leitfarbe, Ocker für Gelb, Rot nur für Rot; Symbole in Nachtblau wie in den Präsentationen
+   TYPE: Atkinson Hyperlegible, große Ziffern für den Timer */
+@font-face{font-family:AH;font-weight:400;src:url(fonts/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:AH;font-weight:700;src:url(fonts/atkinson-700.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#e6e9e6,#101415);--card:light-dark(#fff,#1b2122);--ink:light-dark(#1f2526,#eef1ef);--muted:light-dark(#5d6868,#a3adac);--line:light-dark(#d5dbd7,#2f3738);
+--teal:light-dark(#1d7268,#6cc2b5);--on:light-dark(#fff,#0e1c1a);--icon:light-dark(#1d3557,#c9d6ea);--yel:#f2c94c;--red:#b3362f;--grn:#2e8b57;--soft:light-dark(#f4f6f4,#232a2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 AH,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+input,textarea{-webkit-user-select:text;user-select:text}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:6px 14px;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.ico{display:inline-block;background:var(--icon);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{height:100vh;height:100dvh;display:grid;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ --lw:clamp(150px,14.5vw,200px)}
+#cForm{grid-area:form}#cTimer{grid-area:timer}#cAmpel{grid-area:amp}#stage{grid-area:stage}#bar{grid-area:bar}#app>#cList{grid-area:list}
+#top{grid-area:top;display:contents}#app.lay-split.o-l #top{display:flex;gap:8px;min-width:0}#app.lay-pdf #top{display:none}
+#app.lay-split.o-l #cForm{flex:1 1 0}#app.lay-split.o-l #cTimer{flex:1.15 1 0}#app.lay-split.o-l #cAmpel{flex:0 0 clamp(190px,21vw,270px)}
+#app.lay-tools #stage,#app.lay-tools .pc{display:none}
+#stage{position:relative;background:var(--card);border-radius:16px;overflow:hidden;display:grid;min-height:0}
+#pdf{position:relative;display:flex;min-height:0;overflow:auto;touch-action:none;-webkit-overflow-scrolling:touch}
+#pdf>#empty{margin:auto}
+#pdf canvas{display:block;flex:none;margin:auto;background:#fff;box-shadow:0 0 0 1px var(--line)}
+.zl{min-width:72px;font-variant-numeric:tabular-nums}.zb svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#empty{display:grid;gap:14px;justify-items:center;text-align:center;padding:24px;color:var(--muted)}
+#empty b{font-size:clamp(22px,2.6vw,34px);color:var(--ink)}
+#mini{position:absolute;top:12px;right:12px;display:none;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px;font:700 26px AH;font-variant-numeric:tabular-nums}
+#app.lay-pdf #mini.on{display:flex}#mini .ico{width:34px;height:34px}
+/* untere Leiste */
+#bar{display:flex;gap:6px;align-items:center;min-height:52px}
+#barL{flex:1;min-width:0;display:flex;align-items:center}
+#bar .pc{min-width:48px}#bar .num{min-width:88px;font-variant-numeric:tabular-nums}
+.views{display:flex;gap:4px;padding:0 6px;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+.vb{min-width:52px;padding:4px 8px}.vb svg{width:32px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2}
+.vb[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:var(--on)}.vb[aria-pressed=true] svg{fill:color-mix(in srgb,currentColor 25%,transparent)}
+#barL #cList{flex-direction:row;align-items:center;background:none;padding:0;gap:8px;width:100%}
+#barL #cList .ch{flex:none}#barL #cList .ch span{display:none}#barL #cList .ch button{min-height:44px;font-size:16px}
+#barL #lst{flex-wrap:nowrap;overflow:hidden;align-items:center}#barL #lst button{flex:none;font-size:19px;min-height:44px;padding:4px 14px}
+#app.lay-split.o-l #cList{padding:8px}#app.lay-split.o-l #cList .ch span{display:none}#app.lay-split.o-l #cList .ch button{flex:1;min-height:44px;font-size:16px}
+#app.lay-split.o-l #lst{flex-direction:column;flex-wrap:nowrap;gap:6px}#app.lay-split.o-l #lst button{width:100%;font-size:clamp(16px,1.5vw,20px);padding:6px 10px;min-height:44px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+#lst .more{background:var(--soft);color:var(--ink);border:1.5px solid var(--line)}#lst{overflow:hidden!important}
+/* Kopfleiste (Querformat) kompakt */
+#app.lay-split.o-l>#cForm,#app.lay-split.o-l>#cTimer,#app.lay-split.o-l>#cAmpel{padding:6px 12px}
+#app.lay-split.o-l #cForm{flex-direction:row;align-items:center;gap:12px}
+#app.lay-split.o-l .fm{padding-right:0;flex-wrap:nowrap;gap:10px}#app.lay-split.o-l .ico.big{width:min(7.5vh,62px);height:min(7.5vh,62px)}#app.lay-split.o-l .ico.hi{width:min(5vh,42px);height:min(5vh,42px)}
+#app.lay-split.o-l .ft{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app.lay-split.o-l .fn{margin-left:auto;border:0;border-left:1px dashed var(--line);padding:0 0 0 12px;flex:none}#app.lay-split.o-l .fn .ico{width:38px;height:38px}#app.lay-split.o-l .fn .ico.arr{transform:rotate(-90deg);width:24px;height:24px}
+#app.lay-split.o-l .phase{position:static;order:9;width:34px;height:34px;flex:none}
+#app.lay-split.o-l #cTimer{flex-direction:row;align-items:center;gap:10px}
+#app.lay-split.o-l .ring{width:min(6vh,46px)}#app.lay-split.o-l #tDig{font-size:min(7vh,54px)}#app.lay-split.o-l .tm{flex:none;gap:8px}
+#app.lay-split.o-l #tTop{position:static;order:2;display:flex;flex-direction:column;line-height:1.3}#app.lay-split.o-l #tEnd::before{content:none}#app.lay-split.o-l .tm{order:1}#app.lay-split.o-l .tb{order:3}
+#app.lay-split.o-l .tb{display:grid;grid-template-columns:repeat(3,42px);gap:4px;margin-left:auto;flex:none}#app.lay-split.o-l .tb button{min-height:34px!important}#app.lay-split.o-l #tGo{grid-column:span 2}#app.lay-split.o-l #tS{grid-column:3;grid-row:1}#app.lay-split.o-l .tb button{min-height:38px;padding:2px 4px}
+#app.lay-split.o-l .gauge{width:min(100%,13vh,128px);margin:0}#app.lay-split.o-l #cAmpel{flex-direction:row;align-items:center}#app.lay-split.o-l .ast{font-size:11px}
+#app.lay-tools .ico.big{width:min(24vh,200px);height:min(24vh,200px)}#app.lay-tools .ico.hi{width:min(14vh,120px);height:min(14vh,120px)}#app.lay-tools .ft{font-size:min(4vh,30px)}#app.lay-tools .phase{width:72px;height:72px}#app.lay-tools .fm{flex:1;align-content:center}
+#app.lay-tools #tDig{font-size:min(17vh,170px)}#app.lay-tools .ring{width:min(17vh,160px)}#app.lay-tools .tm{flex:1;justify-content:center}
+#app.lay-tools .gauge{width:min(90%,40vh,520px);margin:auto}
+#clock{font-variant-numeric:tabular-nums}#tEnd:not(:empty)::before{content:" · "}
+.card{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:0;position:relative}
+.ch{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px;font-weight:700}
+.ch span{margin-right:auto}.ch button{min-height:36px;padding:2px 12px;font-size:14px}
+button.main{background:var(--teal);border-color:var(--teal);color:var(--on)}
+button.warn{background:var(--red);border-color:var(--red);color:#fff}
+/* Arbeitsform */
+#cForm{cursor:pointer}
+.fm{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);flex-wrap:wrap;padding-right:44px}.fm>span{display:flex}
+.ico.big{width:clamp(70px,min(9vw,13vh),130px);height:clamp(70px,min(9vw,13vh),130px)}
+.ico.hi{width:clamp(48px,min(6vw,8.5vh),86px);height:clamp(48px,min(6vw,8.5vh),86px)}
+.ft{font-size:clamp(15px,1.4vw,19px);color:var(--muted);font-weight:700}
+.fh{display:flex;flex-wrap:wrap;gap:6px 14px}
+.fh span{display:flex;align-items:center;gap:6px;font-weight:700;font-size:clamp(15px,1.4vw,19px)}
+.fh .ico{width:30px;height:30px}
+.fn{display:flex;align-items:center;gap:10px;border-top:1px dashed var(--line);padding-top:8px}
+.fn .ico{width:clamp(32px,3.6vw,48px);height:clamp(32px,3.6vw,48px)}.fn .ico.arr{width:clamp(22px,2.4vw,32px);height:clamp(22px,2.4vw,32px);background:var(--muted)}
+.phase{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:clamp(40px,4.2vw,56px);height:clamp(40px,4.2vw,56px)}
+.phase img,.phase .ico{width:100%;height:100%;object-fit:contain}
+/* Timer */
+.tm{display:flex;align-items:center;gap:12px}
+.ring{--p:1;width:clamp(48px,min(6vw,8.5vh),84px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--teal) calc(var(--p)*360deg),var(--soft) 0);flex:none;display:grid;place-items:center}
+.ring::after{content:"";width:70%;height:70%;border-radius:50%;background:var(--card)}
+#tDig{font-size:clamp(40px,min(5.4vw,8.5vh),84px);font-weight:700;line-height:1;font-variant-numeric:tabular-nums;border:0;background:none;padding:0;min-height:0;letter-spacing:-.02em}
+#tEnd{color:var(--muted);font-weight:700}
+.corner{position:absolute;top:8px;right:10px;font-size:13px}button.corner{min-height:32px;padding:2px 10px;font-weight:700}#cAmpel{padding-top:10px;padding-bottom:10px}
+.snd svg{width:24px;height:24px;display:block;margin:auto}.snd[aria-pressed=false]{color:var(--muted)}
+.tb{display:flex;gap:6px;flex-wrap:wrap}.tb button{flex:1 1 0;padding:4px 8px}
+#cTimer.done{animation:blink 1s steps(2) 8}#cTimer.done #tDig{color:var(--red)}
+@keyframes blink{50%{background:color-mix(in srgb,var(--red) 22%,var(--card))}}
+/* Ampel */
+.gauge{display:block;width:min(100%,clamp(150px,min(20vw,26vh),300px));margin:0 auto;overflow:visible}
+.gauge path[class^=z]{fill:none;stroke-width:26;cursor:pointer;opacity:.35;transition:opacity .4s}
+.gauge .zg{stroke:var(--grn)}.gauge .zy{stroke:var(--yel)}.gauge .zr{stroke:var(--red)}
+.gauge[data-l="0"] .zg,.gauge[data-l="1"] .zy,.gauge[data-l="2"] .zr{opacity:1}
+.needle{fill:var(--ink);transform-origin:110px 112px;transition:transform .25s ease-out}.gauge.live .needle{transition:transform .12s linear}
+#gHub{fill:var(--card)}
+.meter{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--grn) var(--a),var(--yel) var(--a) var(--b),var(--red) var(--b));opacity:.35}
+.meter i{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;background:var(--ink);left:var(--l,0%)}
+.ast{font-size:13px;color:var(--muted);text-align:center}
+/* Störungen */
+
+#lst{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow:auto;min-height:0;flex:1}
+#lst button{font-size:clamp(18px,1.8vw,25px);padding:6px 14px;border:0;min-height:48px}
+#lst .n1{background:var(--yel);color:#2a2000}#lst .n2{background:var(--red);color:#fff}
+#lst sup{font-size:.6em;margin-left:4px}
+.none{color:var(--muted)}
+</style>
+<div id="app" class="lay-split o-l">
+ <div id="top">
+ <section class="card" id="cForm" role="button" tabindex="0" aria-label="Arbeitsform ändern"></section>
+ <section class="card" id="cTimer">
+   <b class="corner" id="tTop"><span id="clock">--:--</span><span id="tEnd"></span></b>
+   <div class="tm"><div class="ring" id="tRing"></div><button id="tDig" aria-label="Timer einstellen">05:00</button></div>
+   <div class="tb"><button id="tGo" class="main">Start</button><button id="tM" aria-label="eine Minute weniger">−1</button><button id="tP" aria-label="eine Minute mehr">+1</button><button id="tR" aria-label="Zurücksetzen">↺</button><button id="tS" class="snd"></button></div>
+  </section>
+ <section class="card" id="cAmpel" hidden>
+   <button id="aSet" class="corner" aria-label="Ampel einstellen">Einstellen</button>
+   <svg class="gauge" id="gauge" viewBox="0 0 220 128" role="img" aria-label="Lautstärke">
+    <path id="gG" class="zg"/><path id="gY" class="zy"/><path id="gR" class="zr"/>
+    <g id="gN" class="needle"><path d="M107 112 L110 22 L113 112 Z"/><circle cx="110" cy="112" r="11"/></g>
+    <circle id="gHub" cx="110" cy="112" r="5"/>
+   </svg>
+   <div class="ast" id="aSt"></div>
+  </section>
+ </div>
+ <main id="stage">
+  <div id="pdf"><canvas id="cv" hidden></canvas>
+   <div id="empty"><b>Kein PDF geöffnet</b><span>Präsentationen vorher als PDF exportieren.</span><button id="eOpen" class="main">PDF auswählen</button></div>
+  </div>
+  <div id="mini" aria-hidden="true"></div>
+ </main>
+ <section class="card" id="cList">
+   <div class="ch"><span>Störungen</span><button id="lAdd" class="main">+ Name</button></div>
+   <div id="lst"></div>
+  </section>
+ <nav id="bar" aria-label="Steuerung">
+  <div id="barL"></div>
+  <button id="pPrev" class="pc" aria-label="Vorige Seite">‹</button><button id="pNum" class="pc num" aria-label="Seite wählen">– / –</button><button id="pNext" class="pc" aria-label="Nächste Seite">›</button><button id="zOut" class="pc zb" aria-label="Verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6"/></svg></button><button id="zFit" class="pc zl" aria-label="Ganze Seite zeigen">100 %</button><button id="zIn" class="pc zb" aria-label="Vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button><button id="pLib" class="pc">PDFs</button>
+  <span class="views" role="group" aria-label="Ansicht"><button class="vb" data-l="split" aria-label="PDF mit Werkzeugen" title="PDF mit Werkzeugen"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3"/><rect x="26" y="1" width="9" height="6" rx="2"/><rect x="26" y="9" width="9" height="6" rx="2"/><rect x="26" y="17" width="9" height="6" rx="2"/></svg></button><button class="vb" data-l="pdf" aria-label="Nur PDF" title="Nur PDF"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="34" height="22" rx="3"/></svg></button><button class="vb" data-l="tools" aria-label="Ohne PDF" title="Ohne PDF"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="16" height="10" rx="2"/><rect x="19" y="1" width="16" height="10" rx="2"/><rect x="1" y="13" width="16" height="10" rx="2"/><rect x="19" y="13" width="16" height="10" rx="2"/></svg></button></span>
+  <button id="bMenu">Menü</button>
+ </nav>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,14,15,.45);display:none;place-items:center;padding:16px;z-index:10}
+.ov.on{display:grid}
+.panel{background:var(--card);border-radius:20px;width:min(860px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.panel>header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.panel h2{margin:0 auto 0 0;font-size:24px}
+#shB{padding:14px 18px 18px;overflow:auto;display:grid;gap:14px}
+#shB h3{margin:6px 0 -4px;font-size:15px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.grid button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;font-size:15px}
+.grid button .ico{width:56px;height:56px}.grid button{font-size:13px;font-weight:400;color:var(--muted)}.grid button img{width:48px;height:48px;object-fit:contain}
+.grid button[aria-pressed=true]{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--card))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row input[type=text],.row input[type=number],.row select,textarea{border:1.5px solid var(--line);border-radius:12px;background:var(--soft);padding:8px 12px;min-height:46px;font-size:17px}
+.row input[type=text]{flex:1 1 220px}
+textarea{width:100%;min-height:180px;resize:vertical;font-size:16px}
+input[type=range]{flex:1 1 200px;accent-color:var(--teal);min-height:44px}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names button{font-size:18px}.names .n1{background:var(--yel);border-color:var(--yel);color:#2a2000}.names .n2{background:var(--red);border-color:var(--red);color:#fff}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.lib{display:grid;gap:6px}.lib div{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:6px 6px 6px 12px}
+.lib div span{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.lib div.cur{border-color:var(--teal)}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+@media(max-width:760px){body{overflow:auto}#app,#app.lay-split.o-p,#app.lay-pdf,#app.lay-tools{height:auto;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-template-areas:none!important}#app>*{grid-area:auto!important}#stage{height:60vh}#bar{flex-wrap:wrap}}
+</style>
+<div class="ov" id="ov"><div class="panel" role="dialog" aria-modal="true" aria-labelledby="shT"><header><h2 id="shT"></h2><button id="shX" class="main">Fertig</button></header><div id="shB"></div></div></div>
+
+<script src="lib/pdf.min.js"></script>
+<script>
+{
+/* ---------- Daten ---------- */
+const SOC={einzel:'Einzelarbeit',partner:'Partnerarbeit',gruppe:'Gruppenarbeit',plenum:'Plenum'};
+const HINTS={still:'Stillarbeit',hand:'Handzeichen',auftrag:'Arbeitsauftrag',wissen:'Lehrervortrag',sicherung:'Sicherung',erledigt:'erledigt'};
+const PHASES={'p-einstieg':'Einstieg','p-vermuten':'Vermuten','p-untersuchen':'Untersuchen','p-auswerten':'Auswerten','p-hypothese':'Neue Hypothese',wissen:'Neues Wissen',sicherung:'Sicherung',ausblick:'Ausblick'};
+const PRE={fl:['Flüstern',30,45],le:['Leise',42,58],no:['Normal',55,72]};
+const KEY='cockpit.v1';
+const fresh=()=>({form:{soc:'plenum',label:'',hints:[],text:'',next:'',phase:''},timer:{dur:300000,end:null,left:300000,sound:true},
+ amp:{on:false,mode:'hand',lvl:0,a:42,b:58},show:{form:true,phase:true,timer:true,list:true},list:[],courses:[],course:'',layout:'split',pdf:'',pages:{},pdfs:[]});
+let S;try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||window.claude?.hot?.data||{})}catch(e){S=fresh()}
+S.show=Object.assign({form:true,phase:true,timer:true,list:true},S.show);
+let sT;const store=()=>{clearTimeout(sT);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},save=()=>{clearTimeout(sT);sT=setTimeout(store,200)};
+addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')store()});
+window.claude?.hot?.snapshot?.(()=>S);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ico=(k,cls='')=>`<i class="ico ${cls}" style="--m:url(icons/${k}.png)" aria-hidden="true"></i>`;
+const pimg=k=>k.startsWith('p-')?`<img src="icons/${k}.png" alt="">`:ico(k);
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const hm=d=>d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+
+/* ---------- Dialoge ---------- */
+let onClose=null;
+function sheet(title,html,bind,close){const o=$('shB'),n=o.cloneNode(false);o.replaceWith(n);$('shT').textContent=title;n.innerHTML=html;$('ov').classList.add('on');onClose=close||null;bind&&bind($('shB'))}
+function closeSheet(){$('ov').classList.remove('on');$('shB').innerHTML='';const f=onClose;onClose=null;f&&f()}
+$('shX').onclick=closeSheet;$('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+function ask(title,text,ok,fn){sheet(title,`<p style="margin:0;font-size:18px">${esc(text)}</p><div class="row"><button id="qNo" class="main">Abbrechen</button><button id="qOk" class="warn">${esc(ok)}</button></div>`,b=>{
+ b.querySelector('#qNo').onclick=closeSheet;b.querySelector('#qOk').onclick=()=>{closeSheet();fn()}})}
+
+/* ---------- Arbeitsform ---------- */
+function renderForm(){const f=S.form,t=x=>`role="img" aria-label="${esc(x)}" title="${esc(x)}"`;
+ $('cForm').innerHTML=`${f.phase&&S.show.phase?`<span class="phase" ${t(PHASES[f.phase])}>${pimg(f.phase)}</span>`:''}
+ ${f.soc||f.hints.length?`<div class="fm">${f.soc?`<span ${t(f.label||SOC[f.soc])}>${ico(f.soc,'big')}</span>`:''}${f.hints.map(h=>`<span ${t(HINTS[h])}>${ico(h,'hi')}</span>`).join('')}</div>`:'<div class="none">Tippen zum Festlegen</div>'}
+ ${f.label||f.text?`<div class="ft">${esc([f.label,f.text].filter(Boolean).join(' · '))}</div>`:''}
+ ${f.next?`<div class="fn" ${t('danach: '+SOC[f.next])}>${ico('danach','arr')}${ico(f.next)}</div>`:''}`;renderMini()}
+function formSheet(){const f=S.form;
+ const g=(obj,cur,attr,img)=>Object.entries(obj).map(([k,v])=>`<button data-${attr}="${k}" aria-pressed="${Array.isArray(cur)?cur.includes(k):cur===k}">${img?pimg(k):ico(k)}${esc(v)}</button>`).join('');
+ const draw=b=>{b.innerHTML=`<h3>Jetzt</h3><div class="grid">${g(SOC,f.soc,'soc')}<button data-soc="" aria-pressed="${!f.soc}">ohne</button></div>
+  <div class="row"><input type="text" id="fLabel" maxlength="40" placeholder="Kleine Beschriftung (optional)" value="${esc(f.label)}"></div>
+  <h3>Hinweise</h3><div class="grid">${g(HINTS,f.hints,'hint')}</div>
+  <h3>Zusatzzeile</h3><div class="row"><input type="text" id="fText" maxlength="60" placeholder="z. B. S. 42 Nr. 3" value="${esc(f.text)}"><button id="fEnd">Endzeit vom Timer</button></div>
+  <h3>Danach</h3><div class="grid">${g(SOC,f.next,'next')}<button data-next="" aria-pressed="${!f.next}">nichts</button></div>
+  <h3>Phase</h3><div class="grid">${g(PHASES,f.phase,'phase',1)}<button data-phase="" aria-pressed="${!f.phase}">keine</button></div>`;
+  b.querySelector('#fLabel').oninput=e=>{f.label=e.target.value;renderForm();save()};
+  b.querySelector('#fText').oninput=e=>{f.text=e.target.value;renderForm();save()};
+  b.querySelector('#fEnd').onclick=()=>{const t=S.timer,ms=t.end?t.end:Date.now()+t.left;f.text='bis '+hm(new Date(ms))+' Uhr';draw(b);renderForm();save()}};
+ sheet('Arbeitsform',' ',b=>{draw(b);b.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset;
+  if('soc' in d){f.soc=d.soc;f.label=''}else if('hint' in d){const i=f.hints.indexOf(d.hint);i<0?f.hints.push(d.hint):f.hints.splice(i,1)}
+  else if('next' in d)f.next=d.next;else if('phase' in d)f.phase=d.phase;else return;
+  const y=b.scrollTop;draw(b);b.scrollTop=y;renderForm();save()})})}
+$('cForm').onclick=formSheet;$('cForm').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();formSheet()}};
+
+/* ---------- Timer ---------- */
+let AC=null,rang=false;
+const unlock=()=>{try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}};
+function beep(){if(!AC||!S.timer.sound)return;try{[0,.35,.7].forEach(d=>{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=880;o.connect(g);g.connect(AC.destination);
+ const t=AC.currentTime+d;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.4,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.start(t);o.stop(t+.3)})}catch(e){}}
+const left=()=>{const t=S.timer;return t.end?Math.max(0,t.end-Date.now()):t.left};
+function renderTimer(){const t=S.timer,l=left();$('tDig').textContent=fmt(l);$('tRing').style.setProperty('--p',t.dur?l/t.dur:0);
+ $('tGo').textContent=t.end?'Pause':l<t.dur&&l>0?'Weiter':'Start';$('tEnd').textContent=t.end?'Ende '+hm(new Date(t.end)):'';
+ if(t.end&&l<=0){t.end=null;t.left=0;$('cTimer').classList.add('done');if(!rang){rang=true;beep()}save()}renderMini()}
+function setDur(ms){const t=S.timer;ms=Math.max(0,Math.min(ms,5940000));t.dur=ms;t.left=ms;t.end=null;rang=false;$('cTimer').classList.remove('done');renderTimer();save()}
+$('tGo').onclick=()=>{unlock();const t=S.timer;if(t.end){t.left=left();t.end=null}else{if(t.left<=0)t.left=t.dur;t.end=Date.now()+t.left;rang=false;$('cTimer').classList.remove('done')}renderTimer();save()};
+const addMin=d=>{const t=S.timer;if(t.end){t.end=Math.max(Date.now(),t.end+d);t.dur=Math.max(t.dur+d,left())}else{t.left=Math.max(0,t.left+d);t.dur=Math.max(t.left,t.dur+d,0)}$('cTimer').classList.remove('done');renderTimer();save()};
+$('tP').onclick=()=>addMin(60000);$('tM').onclick=()=>addMin(-60000);$('tR').onclick=()=>setDur(S.timer.dur);
+$('tDig').onclick=()=>{const t=S.timer;sheet('Timer',`<h3>Dauer</h3><div class="grid">${[1,2,3,5,7,10,15,20,30,45].map(m=>`<button data-m="${m}" style="font-size:24px">${m} min</button>`).join('')}</div>
+ <div class="row"><label>Eigene Zeit <input type="number" id="tMin" min="0" max="99" value="${Math.floor(t.dur/60000)}" style="width:90px"> min</label><input type="number" id="tSec" min="0" max="59" step="5" value="${Math.floor(t.dur/1000)%60}" style="width:90px"> s <button id="tSetC" class="main">Übernehmen</button></div>
+ <div class="row"><label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="tSnd" ${t.sound?'checked':''} style="width:24px;height:24px;accent-color:var(--teal)"> Ton am Ende</label></div>`,b=>{
+ b.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{setDur(x.dataset.m*60000);closeSheet()});
+ b.querySelector('#tSetC').onclick=()=>{setDur((+b.querySelector('#tMin').value||0)*60000+(+b.querySelector('#tSec').value||0)*1000);closeSheet()};
+ b.querySelector('#tSnd').onchange=e=>{t.sound=e.target.checked;renderSnd();save()}})};
+function renderSnd(){const on=S.timer.sound,b=$('tS');b.innerHTML=on?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Ton am Ende an':'Ton am Ende aus');b.title=on?'Ton am Ende: an':'Ton am Ende: aus'}
+$('tS').onclick=()=>{S.timer.sound=!S.timer.sound;if(S.timer.sound){unlock()}renderSnd();save()};
+function renderMini(){const f=S.form,t=S.timer,show=S.show.timer&&(t.end||left()<t.dur),so=S.show.form&&f.soc;$('mini').classList.toggle('on',!!(so||show));
+ $('mini').innerHTML=(so?ico(f.soc):'')+(show?`<span>${fmt(left())}</span>`:'')}
+
+/* ---------- Ampel ---------- */
+const MIC={stream:null,an:null,buf:null,raf:0,lvl:0,cand:0,since:0,err:''};
+const arc=(p0,p1)=>{const pt=p=>{const t=Math.PI*(1-p/100);return (110+88*Math.cos(t)).toFixed(1)+' '+(112-88*Math.sin(t)).toFixed(1)};return `M${pt(p0)} A88 88 0 0 1 ${pt(p1)}`};
+const needle=v=>$('gN').style.transform=`rotate(${(-90+Math.max(0,Math.min(100,v))*1.8).toFixed(1)}deg)`;
+function drawGauge(){const a=S.amp;$('gG').setAttribute('d',arc(0,a.a));$('gY').setAttribute('d',arc(a.a,a.b));$('gR').setAttribute('d',arc(a.b,100));$('gauge').dataset.l=a.lvl;$('gauge').classList.toggle('live',!!MIC.stream);
+ if(!MIC.stream)needle([a.a/2,(a.a+a.b)/2,(a.b+100)/2][a.lvl])}
+function renderAmpel(){const a=S.amp;if(!$('app').classList.contains('no-amp')!==a.on)appClass();drawGauge();
+ $('aSt').hidden=a.mode!=='mic';$('aSt').textContent=a.mode==='mic'?(MIC.stream?'Mikrofon misst · nichts wird aufgenommen':MIC.err||'Mikrofon aus – „Einstellen“ tippen'):'per Hand – Farbe antippen';save()}
+$('gauge').onclick=e=>{const z={gG:0,gY:1,gR:2}[e.target.id];if(S.amp.mode==='hand'&&z!=null){S.amp.lvl=z;renderAmpel()}else if(S.amp.mode==='mic')ampSheet()};
+async function micStart(){MIC.err='';unlock();
+ try{MIC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const src=AC.createMediaStreamSource(MIC.stream);MIC.an=AC.createAnalyser();MIC.an.fftSize=2048;src.connect(MIC.an);MIC.buf=new Float32Array(MIC.an.fftSize);loop()}
+ catch(e){MIC.stream=null;MIC.err=e&&e.name==='NotFoundError'?'Kein Mikrofon gefunden':'Mikrofon nicht freigegeben – Ampel per Hand nutzen'}renderAmpel()}
+function micStop(){cancelAnimationFrame(MIC.raf);MIC.stream?.getTracks().forEach(t=>t.stop());MIC.stream=null;renderAmpel()}
+function loop(){MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(const v of MIC.buf)s+=v*v;const db=20*Math.log10(Math.sqrt(s/MIC.buf.length)+1e-9);
+ const raw=Math.max(0,Math.min(100,(db+75)/65*100));MIC.lvl+=(raw-MIC.lvl)*(raw>MIC.lvl?.08:.03);
+ const a=S.amp,c=MIC.lvl>=a.b?2:MIC.lvl>=a.a?1:0,now=performance.now();
+ if(c!==MIC.cand){MIC.cand=c;MIC.since=now}
+ if(c!==a.lvl&&now-MIC.since>(c>a.lvl?900:2500)){a.lvl=c;renderAmpel()}
+ needle(MIC.lvl);const m=document.getElementById('mBar');if(m)m.style.setProperty('--l',MIC.lvl+'%');MIC.raf=requestAnimationFrame(loop)}
+function ampSheet(){const a=S.amp;
+ const draw=b=>{b.innerHTML=`<div class="row"><button data-mode="mic" aria-pressed="${a.mode==='mic'}" class="${a.mode==='mic'?'main':''}">Mikrofon</button><button data-mode="hand" class="${a.mode==='hand'?'main':''}">Per Hand</button></div>
+  ${a.mode==='mic'?`<p class="hint">Der Ton wird nur auf diesem Gerät ausgewertet. Es wird nichts aufgenommen oder gespeichert.</p>
+  <div class="row">${MIC.stream?'<button id="mOff">Mikrofon ausschalten</button>':'<button id="mOn" class="main">Mikrofon einschalten</button>'}<span class="hint">${esc(MIC.err)}</span></div>
+  <h3>Grenzen</h3><div class="row">${Object.entries(PRE).map(([k,[n,x,y]])=>`<button data-pre="${k}" class="${a.a===x&&a.b===y?'main':''}">${n}</button>`).join('')}</div>
+  <div class="meter" id="mBar" style="--a:${a.a}%;--b:${a.b}%;opacity:1"><i></i></div>
+  <div class="row"><label style="width:4.5em">Gelb ab</label><input type="range" id="rA" min="5" max="95" value="${a.a}"></div>
+  <div class="row"><label style="width:4.5em">Rot ab</label><input type="range" id="rB" min="10" max="100" value="${a.b}"></div>
+  <p class="hint">Der schwarze Strich zeigt die aktuelle Lautstärke. Der Zeiger folgt der Lautstärke geglättet. Die leuchtende Farbe wechselt erst, wenn es etwa eine Sekunde lauter ist, und nach gut zwei ruhigen Sekunden zurück.</p>`:'<p class="hint">Tippe am Rand auf eine Farbe des Tachos, um den Zeiger dorthin zu stellen.</p>'}
+  <div class="row"><button id="aHide">Ampel ausblenden</button></div>`};
+ sheet('Lautstärkeampel',' ',b=>{draw(b);b.addEventListener('click',async e=>{const x=e.target.closest('button');if(!x)return;
+  if(x.dataset.mode){a.mode=x.dataset.mode;if(a.mode==='hand')micStop()}else if(x.dataset.pre){[,a.a,a.b]=PRE[x.dataset.pre]}
+  else if(x.id==='mOn')await micStart();else if(x.id==='mOff')micStop();else if(x.id==='aHide'){a.on=false;micStop();closeSheet();return}else return;draw(b);renderAmpel()});
+  b.addEventListener('input',e=>{if(e.target.id==='rA'){a.a=+e.target.value;if(a.b<=a.a)a.b=Math.min(100,a.a+5)}if(e.target.id==='rB'){a.b=+e.target.value;if(a.a>=a.b)a.a=Math.max(5,a.b-5)}
+   drawGauge();const m=b.querySelector('#mBar');m.style.setProperty('--a',a.a+'%');m.style.setProperty('--b',a.b+'%');b.querySelector('#rA').value=a.a;b.querySelector('#rB').value=a.b;b.querySelectorAll('[data-pre]').forEach(p=>p.classList.remove('main'));save()})})}
+$('aSet').onclick=ampSheet;
+
+/* ---------- Störungen ---------- */
+const find=n=>S.list.find(x=>x.name.toLowerCase()===n.trim().toLowerCase());
+function note(name){name=name.trim().replace(/\s+/g,' ');if(!name)return;const e=find(name);if(e)e.n++;else S.list.push({name,n:1,t:Date.now()});renderList()}
+const chip=(x,i)=>`<button class="${x.n>1?'n2':'n1'}" data-i="${i}">${esc(x.name)}${x.n>2?`<sup>${x.n}×</sup>`:''}</button>`;
+function renderList(){$('lst').innerHTML=S.list.length?S.list.map(chip).join(''):'<span class="none">Noch keine Einträge</span>';fitList();save()}
+function fitList(){const l=$('lst');l.querySelector('.more')?.remove();const ch=[...l.querySelectorAll('[data-i]')];ch.forEach(c=>c.hidden=false);if(!ch.length||!l.clientHeight)return;
+ const box=l.getBoundingClientRect(),bar=$('cList').parentNode.id==='barL',out=e=>{const q=e.getBoundingClientRect();return bar?q.right>box.right+1:q.bottom>box.bottom+1};if(!out(ch.at(-1)))return;
+ l.insertAdjacentHTML('beforeend','<button class="more"></button>');const m=l.querySelector('.more');let k=ch.length;
+ do{ch[--k].hidden=true;m.textContent=`+${ch.length-k} weitere`}while(k>0&&(out(m)||out(ch[k-1])))}
+new ResizeObserver(()=>fitList()).observe($('lst'));
+new ResizeObserver(()=>fitList()).observe($('barL'));
+$('lst').onclick=e=>{if(e.target.closest('.more')){allSheet();return}const b=e.target.closest('[data-i]');if(b)chipSheet(+b.dataset.i)};
+function allSheet(){sheet('Störungen',`<div class="names">${S.list.map(chip).join('')}</div><div class="row"><button id="aAdd" class="main">+ Name</button></div>`,b=>{b.querySelector('.names').onclick=e=>{const x=e.target.closest('[data-i]');if(x)chipSheet(+x.dataset.i)};b.querySelector('#aAdd').onclick=addSheet})}
+function chipSheet(i){const x=S.list[i];
+ sheet(x.name,`<p class="hint">${x.n===1?'Einmal notiert (gelb).':x.n+'-mal notiert (rot).'}</p><div class="row"><button id="xUp" class="warn">Nochmal notieren</button><button id="xDn">Einmal zurücknehmen</button><button id="xRm">Entfernen</button></div>`,s=>{
+  s.querySelector('#xUp').onclick=()=>{x.n++;renderList();closeSheet()};
+  s.querySelector('#xDn').onclick=()=>{x.n--;if(x.n<1)S.list.splice(S.list.indexOf(x),1);renderList();closeSheet()};
+  s.querySelector('#xRm').onclick=()=>{S.list.splice(S.list.indexOf(x),1);renderList();closeSheet()}})}
+function addSheet(){const draw=b=>{const c=S.courses.find(k=>k.id===S.course),q=(b.querySelector('#nIn')?.value||'').trim().toLowerCase();
+  const names=c?c.names.filter(n=>!q||n.toLowerCase().includes(q)):[];
+  b.querySelector('#nList').innerHTML=c?(names.length?names.map(n=>{const e=find(n);return `<button data-n="${esc(n)}" class="${e?(e.n>1?'n2':'n1'):''}">${esc(n)}</button>`}).join(''):'<span class="hint">Kein Name passt.</span>'):'<span class="hint">Wähle einen Kurs oder lege unter „Kurse verwalten“ eine Liste an.</span>'};
+ sheet('Name notieren',`<div class="row"><input type="text" id="nIn" placeholder="Name eintippen oder Liste filtern" autocomplete="off" maxlength="40"><button id="nAdd" class="main">Eintragen</button></div>
+  <div class="row"><select id="nC" aria-label="Kurs"><option value="">– Kurs wählen –</option>${S.courses.map(k=>`<option value="${esc(k.id)}" ${k.id===S.course?'selected':''}>${esc(k.name)} (${k.names.length})</option>`).join('')}</select><button id="nMan">Kurse verwalten</button></div>
+  <div class="names" id="nList"></div><p class="hint">Erstes Notieren: gelb. Zweites Notieren: rot.</p>`,b=>{
+  const inp=b.querySelector('#nIn');draw(b);inp.oninput=()=>draw(b);
+  const add=()=>{if(inp.value.trim()){note(inp.value);inp.value='';draw(b)}};
+  b.querySelector('#nAdd').onclick=add;inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};
+  b.querySelector('#nC').onchange=e=>{S.course=e.target.value;save();draw(b)};
+  b.querySelector('#nMan').onclick=courseSheet;
+  b.querySelector('#nList').onclick=e=>{const x=e.target.closest('[data-n]');if(x){note(x.dataset.n);draw(b)}}})}
+$('lAdd').onclick=addSheet;
+const parseNames=t=>[...new Set(t.split(/\r?\n/).map(l=>l.replace(/^\uFEFF/,'').replace(/[\t;]+/g,' ').replace(/^"|"$/g,'').replace(/\s+/g,' ').trim()).filter(l=>l&&!/^(name|vorname|nachname|schüler)/i.test(l)))];
+function courseSheet(id){const c=S.courses.find(k=>k.id===id);
+ sheet(c?'Kurs bearbeiten':'Kurse',c?`<div class="row"><input type="text" id="cN" value="${esc(c.name)}" maxlength="40" aria-label="Kursname"></div>
+  <textarea id="cT" aria-label="Namen">${esc(c.names.join('\n'))}</textarea><p class="hint">Ein Name pro Zeile. Spalten aus Excel (Nachname, Vorname) werden zu „Nachname Vorname“.</p>
+  <div class="row"><label class="file"><button type="button" tabindex="-1">Datei laden (.txt, .csv)</button><input type="file" id="cF" accept=".txt,.csv,text/plain"></label><button id="cS" class="main">Speichern</button><button id="cDel" class="warn">Kurs löschen</button></div>`
+ :`<div class="lib">${S.courses.map(k=>`<div><span>${esc(k.name)} · ${k.names.length} Namen</span><button data-e="${esc(k.id)}">Bearbeiten</button></div>`).join('')||'<p class="hint">Noch kein Kurs angelegt.</p>'}</div>
+  <div class="row"><button id="cNew" class="main">Neuer Kurs</button><button id="cBack">Zurück zum Notieren</button></div>`,b=>{
+  if(!c){b.querySelector('#cNew').onclick=()=>{const k={id:'k'+Date.now(),name:'Neuer Kurs',names:[]};S.courses.push(k);save();courseSheet(k.id)};
+   b.querySelector('#cBack').onclick=addSheet;b.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>courseSheet(x.dataset.e));return}
+  b.querySelector('#cF').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{let t=String(r.result);if(t.includes('\uFFFD')){const r2=new FileReader();r2.onload=()=>{b.querySelector('#cT').value=String(r2.result)};r2.readAsText(f,'windows-1252');return}b.querySelector('#cT').value=t;if(c.name==='Neuer Kurs')b.querySelector('#cN').value=f.name.replace(/\.[^.]+$/,'')};r.readAsText(f,'utf-8')};
+  b.querySelector('#cS').onclick=()=>{c.name=b.querySelector('#cN').value.trim()||'Kurs';c.names=parseNames(b.querySelector('#cT').value);S.course=c.id;save();addSheet()};
+  b.querySelector('#cDel').onclick=()=>ask('Kurs löschen?',`„${c.name}“ mit ${c.names.length} Namen wird gelöscht.`,'Löschen',()=>{S.courses.splice(S.courses.indexOf(c),1);if(S.course===c.id)S.course='';save();courseSheet()})})}
+
+/* ---------- PDF ---------- */
+const IDB={db:null,mem:{},async open(){if(this.db!==null)return this.db;try{this.db=await new Promise((ok,no)=>{const r=indexedDB.open('cockpit',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdf');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){this.db=false}return this.db},
+ async tx(mode,fn){const d=await this.open();if(!d)return fn(null);return new Promise((ok,no)=>{const t=d.transaction('pdf',mode),s=t.objectStore('pdf'),r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})},
+ async put(k,v){this.mem[k]=v;try{await this.tx('readwrite',s=>s&&s.put(v,k))}catch(e){}},async get(k){if(this.mem[k])return this.mem[k];try{return await this.tx('readonly',s=>s&&s.get(k))}catch(e){return null}},
+ async del(k){delete this.mem[k];try{await this.tx('readwrite',s=>s&&s.delete(k))}catch(e){}}};
+const P={doc:null,n:0,page:1,task:null,cache:new Map(),z:1,bw:0,bh:0};
+const lib=window.pdfjsLib;if(lib)lib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
+async function openPdf(id){const m=S.pdfs.find(x=>x.id===id);const buf=m&&await IDB.get(id);if(!buf||!lib){S.pdf='';showEmpty();return}
+ try{P.doc?.destroy();P.doc=await lib.getDocument({data:new Uint8Array(buf.slice(0))}).promise}catch(e){showEmpty('Dieses PDF lässt sich nicht öffnen.');return}
+ S.pdf=id;P.n=P.doc.numPages;P.page=Math.min(S.pages[id]||1,P.n);P.cache.clear();$('empty').hidden=true;$('cv').hidden=false;save();show()}
+function showEmpty(msg){P.doc=null;setOrient('l');$('cv').hidden=true;$('empty').hidden=false;if(msg)$('empty').querySelector('span').textContent=msg;$('pNum').textContent='– / –'}
+async function render(num){const box=$('pdf'),w=box.clientWidth,h=box.clientHeight,z=num===P.page?P.z:1,key=num+'|'+w+'x'+h+'|'+z;if(P.cache.has(key))return P.cache.get(key);
+ const pg=await P.doc.getPage(num),v1=pg.getViewport({scale:1}),sc=Math.min(w/v1.width,h/v1.height),dpr=Math.min(2,window.devicePixelRatio||1);
+ let s=sc*z*dpr;const max=Math.min(8192/Math.max(v1.width,v1.height),Math.sqrt(16e6/(v1.width*v1.height)));if(s>max)s=max;const vp=pg.getViewport({scale:s});
+ const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+ await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;c._bw=v1.width*sc;c._bh=v1.height*sc;c._w=c._bw*z;c._h=c._bh*z;c._o=v1.width>=v1.height?'l':'p';
+ P.cache.set(key,c);if(P.cache.size>8)P.cache.delete(P.cache.keys().next().value);return c}
+let showing=0;
+async function show(){if(!P.doc)return;const my=++showing,num=P.page;$('pNum').textContent=num+' / '+P.n;S.pages[S.pdf]=num;save();
+ try{const pg=await P.doc.getPage(num),vv=pg.getViewport({scale:1});setOrient(vv.width>=vv.height*0.98?'l':'p');const c=await render(num);if(my!==showing)return;const cv=$('cv');cv.width=c.width;cv.height=c.height;P.bw=c._bw;P.bh=c._bh;cv.style.width=P.bw*P.z+'px';cv.style.height=P.bh*P.z+'px';cv.getContext('2d').drawImage(c,0,0);
+  if(num<P.n)render(num+1).catch(()=>{});}catch(e){}}
+const go=d=>{if(!P.doc)return;const p=Math.max(1,Math.min(P.n,P.page+d));if(p!==P.page){P.page=p;setZoom(1,null,true);show()}};
+let zT;function setZoom(z,at,quiet){z=Math.max(1,Math.min(5,Math.round(z*100)/100));const box=$('pdf'),cv=$('cv'),old=P.z;$('zFit').textContent=Math.round(z*100)+' %';if(z===old||!P.bw){P.z=z;return}
+ const r=box.getBoundingClientRect(),cx=at?at[0]-r.left:box.clientWidth/2,cy=at?at[1]-r.top:box.clientHeight/2,cr=cv.getBoundingClientRect(),fx=(cx+r.left-cr.left)/cr.width,fy=(cy+r.top-cr.top)/cr.height;
+ P.z=z;cv.style.width=P.bw*z+'px';cv.style.height=P.bh*z+'px';const nr=cv.getBoundingClientRect();
+ box.scrollLeft+=nr.left+fx*nr.width-(r.left+cx);box.scrollTop+=nr.top+fy*nr.height-(r.top+cy);
+ if(!quiet){clearTimeout(zT);zT=setTimeout(show,180)}}
+$('zIn').onclick=()=>setZoom(P.z*1.25);$('zOut').onclick=()=>setZoom(P.z/1.25);$('zFit').onclick=()=>setZoom(1);
+$('pPrev').onclick=()=>go(-1);$('pNext').onclick=()=>go(1);
+$('pNum').onclick=()=>{if(!P.doc)return;sheet('Seite wählen',`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(64px,1fr))">${Array.from({length:P.n},(_,i)=>`<button data-p="${i+1}" aria-pressed="${i+1===P.page}" style="font-size:20px">${i+1}</button>`).join('')}</div>`,b=>b.onclick=e=>{const x=e.target.closest('[data-p]');if(x){P.page=+x.dataset.p;setZoom(1,null,true);show();closeSheet()}})};
+/* Gesten: Wischen blättert, zwei Finger zoomen, ein Finger verschiebt im Zoom, Doppeltippen zoomt */
+const pts=new Map();let pinch=null,drag=null,lastTap=0;const box=$('pdf');
+const two=()=>{const [a,b]=[...pts.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y),m:[(a.x+b.x)/2,(a.y+b.y)/2]}};
+box.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{box.setPointerCapture(e.pointerId)}catch(_){}
+ if(pts.size===2){pinch={d0:two().d,z0:P.z};drag=null}else if(pts.size===1)drag={x:e.clientX,y:e.clientY,sl:box.scrollLeft,st:box.scrollTop,t:Date.now(),moved:false}});
+box.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pinch&&pts.size>=2){const t=two();setZoom(pinch.z0*t.d/pinch.d0,t.m,true)}
+ else if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>8)drag.moved=true;if(P.z>1){box.scrollLeft=drag.sl-dx;box.scrollTop=drag.st-dy}}});
+const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+ if(pinch){if(pts.size<2){pinch=null;drag=null;clearTimeout(zT);zT=setTimeout(show,60)}return}
+ if(drag&&e.type==='pointerup'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y,now=Date.now();
+  if(P.z===1&&Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)go(dx<0?1:-1);
+  else if(!drag.moved&&now-drag.t<300){if(now-lastTap<320){setZoom(P.z>1?1:2.5,[e.clientX,e.clientY]);lastTap=0}else lastTap=now}}drag=null};
+box.addEventListener('pointerup',up);box.addEventListener('pointercancel',up);
+box.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();setZoom(P.z*Math.exp(-e.deltaY*0.01),[e.clientX,e.clientY])}},{passive:false});
+['gesturestart','gesturechange'].forEach(t=>box.addEventListener(t,e=>e.preventDefault()));
+new ResizeObserver(()=>{P.cache.clear();show()}).observe($('pdf'));
+async function addFiles(files,b){for(const f of files){if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))continue;const buf=await f.arrayBuffer();const id='p'+Date.now()+Math.random().toString(36).slice(2,6);
+ await IDB.put(id,buf);S.pdfs.push({id,name:f.name.replace(/\.pdf$/i,''),size:buf.byteLength});save();if(files.length===1){closeSheet();openPdf(id);return}}libSheet()}
+function libSheet(){sheet('PDFs',`<div class="row"><label class="file"><button type="button" class="main" tabindex="-1">PDF hinzufügen</button><input type="file" id="lF" accept="application/pdf,.pdf" multiple></label><span class="hint">Die PDFs bleiben auf diesem Gerät gespeichert.</span></div>
+ <div class="lib">${S.pdfs.slice().reverse().map(x=>`<div class="${x.id===S.pdf?'cur':''}"><span>${esc(x.name)}</span><small class="hint">${(x.size/1048576).toFixed(1).replace('.',',')} MB</small><button data-o="${x.id}" class="main">Öffnen</button><button data-d="${x.id}" aria-label="Löschen">Löschen</button></div>`).join('')||'<p class="hint">Noch keine PDFs.</p>'}</div>`,b=>{
+ b.querySelector('#lF').onchange=e=>addFiles([...e.target.files],b);
+ b.onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.o){closeSheet();openPdf(x.dataset.o)}
+  if(x.dataset.d){const m=S.pdfs.find(p=>p.id===x.dataset.d);ask('PDF löschen?',`„${m.name}“ wird von diesem Gerät gelöscht.`,'Löschen',async()=>{await IDB.del(m.id);S.pdfs.splice(S.pdfs.indexOf(m),1);delete S.pages[m.id];if(S.pdf===m.id){S.pdf='';showEmpty()}save();libSheet()})}}})}
+$('pLib').onclick=libSheet;$('eOpen').onclick=libSheet;
+
+/* ---------- Ansicht & Menü ---------- */
+let ORI='l';
+function appClass(){$('app').className=`lay-${S.layout} o-${ORI}${S.amp.on?'':' no-amp'}`;layoutGrid();placeList()}
+function layoutGrid(){const L=S.layout,v={form:S.show.form,timer:S.show.timer,amp:S.amp.on,list:S.show.list};let cols='minmax(0,1fr)',rows,areas;
+ $('cForm').hidden=!v.form;$('cTimer').hidden=!v.timer;$('cAmpel').hidden=!v.amp;$('cList').hidden=!v.list;
+ if(L==='pdf'){rows=['minmax(0,1fr)','auto'];areas=['stage','bar']}
+ else if(L==='tools'){const it=['form','timer','amp','list'].filter(k=>v[k]),g=[];for(let i=0;i<it.length;i+=2)g.push(it[i]+' '+(it[i+1]||it[i]));
+  if(!g.length){rows=['minmax(0,1fr)','auto'];areas=['.','bar']}else{cols='repeat(2,minmax(0,1fr))';rows=[...g.map(()=>'minmax(0,1fr)'),'auto'];areas=[...g,'bar bar']}}
+ else if(ORI==='l'){const two=v.list,row=n=>two?n+' '+n:n;rows=[];areas=[];if(two)cols='minmax(0,1fr) var(--lw)';
+  if(v.form||v.timer||v.amp){rows.push('auto');areas.push(row('top'))}rows.push('minmax(0,1fr)');areas.push(two?'stage list':'stage');rows.push('auto');areas.push(row('bar'))}
+ else{const it=['form','timer','amp'].filter(k=>v[k]);if(!it.length&&!v.list){rows=['minmax(0,1fr)','auto'];areas=['stage','bar']}
+  else{cols='minmax(0,1fr) clamp(290px,31vw,440px)';rows=[...it.map(()=>'auto'),'minmax(0,1fr)','auto'];areas=[...it.map(k=>'stage '+k),v.list?'stage list':'stage .','bar bar']}}
+ const A=$('app').style;A.gridTemplateColumns=cols;A.gridTemplateRows=rows.join(' ');A.gridTemplateAreas=areas.map(a=>`"${a}"`).join(' ')}
+function placeList(){const inBar=S.layout==='pdf',c=$('cList');if(inBar&&c.parentNode.id!=='barL')$('barL').appendChild(c);if(!inBar&&c.parentNode.id==='barL')$('app').insertBefore(c,$('bar'));fitList()}
+function setOrient(o){if(o===ORI)return;ORI=o;appClass()}
+function setLayout(l){S.layout=l;appClass();document.querySelectorAll('.vb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));save();setTimeout(()=>{P.cache.clear();show()},50)}
+function layoutSheet(){sheet('Ansicht',`<div class="grid"><button data-l="split" aria-pressed="${S.layout==='split'}">PDF mit Werkzeugen</button><button data-l="pdf" aria-pressed="${S.layout==='pdf'}">Nur PDF</button><button data-l="tools" aria-pressed="${S.layout==='tools'}">Ohne PDF (Timer & Co. groß)</button></div>
+ <p class="hint">Im geteilten Bild stehen Arbeitsform, Timer und Ampel bei Folien im Querformat oben, bei Arbeitsblättern im Hochformat rechts daneben. Umschalten geht auch mit den drei Knöpfen unten.</p>`,b=>b.onclick=e=>{const x=e.target.closest('[data-l]');if(x){setLayout(x.dataset.l);closeSheet()}})}
+document.addEventListener('click',e=>{const b=e.target.closest('.vb');if(b)setLayout(b.dataset.l)});
+const MI={timer:'<b style="font-size:24px;line-height:56px;color:var(--icon);font-variant-numeric:tabular-nums">05:00</b>',
+ amp:'<svg viewBox="0 0 60 36" width="60" height="56" aria-hidden="true"><path d="M8 32 A22 22 0 0 1 20 13" stroke="var(--grn)" stroke-width="8" fill="none"/><path d="M22 12 A22 22 0 0 1 38 12" stroke="var(--yel)" stroke-width="8" fill="none"/><path d="M40 13 A22 22 0 0 1 52 32" stroke="var(--red)" stroke-width="8" fill="none"/><path d="M30 32 L36 15" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/></svg>',
+ list:'<span style="display:grid;gap:4px;width:60px;padding:8px 0" aria-hidden="true"><i style="height:14px;border-radius:5px;background:var(--red)"></i><i style="height:14px;border-radius:5px;background:var(--yel)"></i><i style="height:14px;border-radius:5px;background:var(--yel)"></i></span>'};
+$('bMenu').onclick=()=>sheet('Menü',`<div class="row">
+ <button id="mL">Ansicht</button><button id="mK">Kurse verwalten</button><button id="mF">Vollbild</button><button id="mN" class="warn">Neue Stunde</button></div>
+ <p class="hint">„Neue Stunde“ leert die Störungsliste, setzt den Timer zurück und stellt die Ampel auf Grün.</p>
+ <h3>Werkzeuge anzeigen</h3><div class="grid">${[['form','einzel','Arbeitsform'],['phase','p-untersuchen','Phase'],['timer','','Timer'],['amp','','Lautstärkeampel'],['list','','Störungen']].map(([k,i,n])=>`<button data-w="${k}" aria-pressed="${k==='amp'?S.amp.on:S.show[k]}">${i?pimg(i):MI[k]}${n}</button>`).join('')}</div>`,b=>{
+ b.querySelectorAll('[data-w]').forEach(x=>x.onclick=()=>{const k=x.dataset.w;if(k==='amp'){S.amp.on=!S.amp.on;if(!S.amp.on)micStop();renderAmpel()}else S.show[k]=!S.show[k];
+  x.setAttribute('aria-pressed',k==='amp'?S.amp.on:S.show[k]);appClass();renderForm();renderMini();save();setTimeout(()=>{P.cache.clear();show()},60)});
+ b.querySelector('#mL').onclick=layoutSheet;b.querySelector('#mK').onclick=()=>courseSheet();
+ const de=document.documentElement,fs=de.requestFullscreen||de.webkitRequestFullscreen;if(!fs)b.querySelector('#mF').hidden=true;
+ b.querySelector('#mF').onclick=()=>{closeSheet();try{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const p=fs.call(de);p&&p.catch&&p.catch(()=>{})}}catch(e){}};
+ b.querySelector('#mN').onclick=()=>ask('Neue Stunde beginnen?','Die Störungsliste wird geleert, der Timer zurückgesetzt und die Ampel auf Grün gestellt.','Neue Stunde',()=>{S.list=[];setDur(S.timer.dur);S.amp.lvl=0;renderList();renderAmpel()})});
+
+/* ---------- Tastatur, Uhr, Bildschirm wach halten ---------- */
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on')){closeSheet();return}
+ if($('ov').classList.contains('on')||e.target.matches('input,textarea,select'))return;
+ if(['ArrowRight','PageDown',' '].includes(e.key)||(e.key==='ArrowDown'&&P.z===1)){e.preventDefault();go(1)}if(['ArrowLeft','PageUp'].includes(e.key)||(e.key==='ArrowUp'&&P.z===1)){e.preventDefault();go(-1)}
+ if(e.key==='+'||e.key==='=')setZoom(P.z*1.25);if(e.key==='-')setZoom(P.z/1.25);if(e.key==='0')setZoom(1);});
+let wl=null;const wake=async()=>{try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}};
+document.addEventListener('visibilitychange',wake);document.addEventListener('pointerdown',wake,{once:true});
+const tick=()=>{$('clock').textContent=hm(new Date());renderTimer()};setInterval(tick,250);
+/* Offline-App: Dateien zwischenspeichern, Daten dauerhaft behalten, neue Version beim nächsten Start laden */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')&&!/claude|claudeusercontent/.test(location.host)){
+ const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!$('ov').classList.contains('on')&&!S.timer.end)location.reload()});
+ try{navigator.storage?.persist?.()}catch(e){}}
+
+S.amp.mode==='mic'&&(S.amp.lvl=0);
+setLayout(S.layout);renderSnd();renderForm();tick();renderAmpel();renderList();
+if(S.pdf)openPdf(S.pdf);
+}
+</script>
+</body>
+</html>

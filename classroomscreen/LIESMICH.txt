@@ -1,0 +1,52 @@
+UNTERRICHTSBILDSCHIRM – OFFLINE-APP FÜR DAS IPAD
+================================================
+
+Einmal einrichten (ca. 10 Minuten)
+----------------------------------
+Die App muss einmal im Internet liegen (nur die Programmdateien, keine
+Schülerdaten). Danach läuft sie auf dem iPad ohne Internet.
+
+Kostenlos mit GitHub Pages:
+1. Auf github.com ein kostenloses Konto anlegen und anmelden.
+2. Oben rechts „+“ → „New repository“. Name z. B. „unterricht“,
+   „Public“ lassen, „Create repository“.
+3. Auf „uploading an existing file“ klicken und ALLE Dateien und Ordner
+   aus diesem ZIP (entpackt) hineinziehen: index.html, manifest.json,
+   sw.js, die Ordner fonts, icons, lib. „Commit changes“.
+4. „Settings“ → links „Pages“ → bei „Branch“ „main“ wählen → „Save“.
+5. Nach 1–2 Minuten ist die App erreichbar unter
+   https://DEIN-NAME.github.io/unterricht/
+
+Hinweis: Das Repository ist öffentlich. Darin liegen nur der Programmcode,
+die Symbole und das Schullogo – keine Namen, keine PDFs.
+
+Auf dem iPad installieren
+-------------------------
+1. Die Adresse in Safari öffnen.
+2. Teilen-Knopf → „Zum Home-Bildschirm“ → „Hinzufügen“.
+3. Die App einmal über das neue Symbol starten, solange das iPad online
+   ist. Danach funktioniert sie auch ohne Internet.
+
+Wichtig
+-------
+- Die installierte App hat ihren eigenen Speicher, getrennt von Safari und
+  vom Prototyp in Claude. PDFs und Kurslisten bitte in der installierten App
+  neu laden.
+- Alle Daten (PDFs, Kurslisten, notierte Namen) bleiben nur auf diesem iPad.
+- Die Lautstärkeampel fragt beim ersten Einschalten nach dem Mikrofon.
+  Es wird nichts aufgenommen oder gespeichert.
+- Damit der Bildschirm im Unterricht nicht ausgeht: Einstellungen →
+  Anzeige & Helligkeit → Automatische Sperre auf „Nie“ (oder lange).
+- Bedienung mit Tastatur oder Presenter: Pfeile/Bild-ab blättern,
+  + und − zoomen, 0 zeigt die ganze Seite.
+
+Neue Version einspielen
+-----------------------
+Geänderte Dateien bei GitHub hochladen (gleiche Namen, überschreiben).
+Die App lädt die neue Version beim nächsten Start mit Internet.
+Deine Daten auf dem iPad bleiben dabei erhalten.
+
+Enthaltene Fremdsoftware
+------------------------
+pdf.js (Mozilla, Apache-Lizenz 2.0) – lib/LICENSE-pdfjs.txt
+Schrift Atkinson Hyperlegible (SIL Open Font License) – fonts/OFL.txt
