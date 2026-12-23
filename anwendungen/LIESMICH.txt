@@ -1,0 +1,49 @@
+SPIELESAMMLUNG – OFFLINE-APP FÜR DAS IPAD
+=========================================
+
+Enthalten: Jeopardy, Wer wird Millionär? – und Platz für eigene
+HTML-Anwendungen, geordnet in Abschnitten.
+
+Einmal einrichten (wie beim Unterrichtsbildschirm)
+--------------------------------------------------
+1. Auf github.com anmelden.
+2. „+“ → „New repository“, Name z. B. „spiele“, „Public“, „Create repository“.
+3. „uploading an existing file“ → ALLE Dateien und Ordner aus diesem ZIP
+   (entpackt) hineinziehen: index.html, manifest.json, sw.js und die Ordner
+   apps, fonts, icons. „Commit changes“.
+4. „Settings“ → „Pages“ → Branch „main“ → „Save“.
+5. Nach 1–2 Minuten: https://DEIN-NAME.github.io/spiele/
+
+Auf dem iPad: Adresse in Safari öffnen → Teilen → „Zum Home-Bildschirm“.
+Die App einmal mit Internet starten, danach läuft sie offline.
+
+Bedienung
+---------
+- Kachel antippen öffnet das Spiel bildschirmfüllend.
+- Zurück zur Übersicht: Knopf mit den vier Quadraten oben links.
+  Das Spiel läuft im Hintergrund weiter („läuft“ auf der Kachel).
+  Mit dem ✕ in der „läuft“-Pille beendest du es. Fragen und Einstellungen
+  der Spiele bleiben dauerhaft gespeichert.
+- „+ Anwendung hinzufügen“ gibt es in jedem Abschnitt.
+- „Bearbeiten“: Abschnitte anlegen (z. B. Labore), umbenennen, sortieren
+  und löschen; Kacheln sortieren; über „Ändern“ eine Kachel in einen anderen
+  Abschnitt verschieben, eigene Anwendungen umbenennen, neu laden oder
+  entfernen.
+
+Eigene Anwendungen
+------------------
+- Jede HTML-Datei, die alles enthält (z. B. ein Spiel, das Claude gebaut
+  hat), kann als Kachel hinzugefügt werden. Sie wird nur auf diesem iPad
+  gespeichert.
+- Offline läuft sie nur, wenn sie nichts aus dem Internet nachlädt
+  (z. B. Schriften oder Bibliotheken von fremden Servern).
+- Nur eigene oder vertrauenswürdige Dateien hinzufügen: Sie laufen innerhalb
+  der App und können deren gespeicherte Daten lesen.
+
+Neue Version einspielen
+-----------------------
+Geänderte Dateien bei GitHub hochladen (überschreiben). Die App lädt sie
+beim nächsten Start mit Internet. Fragenlisten und eigene Kacheln bleiben.
+
+Schriften: Barlow, Barlow Condensed, Atkinson Hyperlegible
+(SIL Open Font License, siehe fonts/).

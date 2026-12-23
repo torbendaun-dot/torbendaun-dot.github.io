@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anwendungen</title>
+<meta name="claude:search" content="Eine Sammlung verschiedener Anwendungen für den Unterricht am Beamer und iPad: Auf einer Startseite stehen große Kacheln, etwa Jeopardy und Wer wird Millionär. Ein Tippen öffnet das Spiel bildschirmfüllend, ein Knopf führt zurück zur Übersicht. Eigene HTML-Anwendungen lassen sich als weitere Kacheln hinzufügen. Läuft offline.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Spiele">
+<meta name="theme-color" content="#1d7268">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/app-180.png">
+<style>
+/* IDEA: ein Spieleregal am Beamer – große, farbige Kacheln, jede in der Farbe ihres Spiels
+   COLOUR: ruhiges Grau-Grün als Grund, Petrol als Leitfarbe; die Kacheln tragen die Farben der Spiele
+   TYPE: Atkinson Hyperlegible, groß und klar */
+@font-face{font-family:AH;font-weight:400;src:url(fonts/atkinson-400.woff2) format("woff2")}
+@font-face{font-family:AH;font-weight:700;src:url(fonts/atkinson-700.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#e6e9e6,#101415);--card:light-dark(#fff,#1b2122);--ink:light-dark(#1f2526,#eef1ef);--muted:light-dark(#5d6868,#a3adac);--line:light-dark(#d5dbd7,#2f3738);--teal:light-dark(#1d7268,#6cc2b5);--on:light-dark(#fff,#0e1c1a);--red:#b3362f;--soft:light-dark(#f4f6f4,#232a2b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 AH,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:6px 16px;font-weight:700}
+button.main{background:var(--teal);border-color:var(--teal);color:var(--on)}button.warn{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#home{min-height:100vh;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:22px}
+.hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hd h1{margin:0 auto 0 0;font-size:clamp(30px,4vw,48px);line-height:1.05}
+#tiles{display:grid;gap:clamp(18px,2.6vw,30px)}
+.sec{display:grid;gap:12px}.sh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sh h2{margin:0 auto 0 0;font-size:clamp(22px,2.6vw,30px)}.sh button{min-height:40px;padding:4px 12px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(240px,26vw,340px)),1fr));gap:clamp(14px,2vw,24px);align-content:start}
+.tile{cursor:pointer;position:relative;border:0;border-radius:22px;padding:0;min-height:0;aspect-ratio:4/3;background:var(--c);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.14);transition:transform .15s}
+.tile:active{transform:scale(.98)}
+.tile .art{position:absolute;inset:0 0 30% 0;display:grid;place-items:center}
+.tile .art svg{width:min(62%,180px);height:auto;max-height:90%}
+.tile .art b{font-size:clamp(56px,7vw,96px);line-height:1;opacity:.9}
+.tile .nm{position:relative;padding:14px 18px;font-size:clamp(20px,2.2vw,28px);line-height:1.15;background:rgba(0,0,0,.28)}
+.tile .run{position:absolute;top:10px;left:10px;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);border-radius:999px;padding:2px 4px 2px 12px;font-size:14px}
+.tile .run button{min-height:34px;min-width:34px;padding:0 8px;border-radius:999px;border:0;background:rgba(255,255,255,.92);color:#1f2526;font-size:14px}
+.tile.add{background:transparent;border:3px dashed var(--line);color:var(--muted);box-shadow:none;justify-content:center;align-items:center;text-align:center}
+.tile.add b{font-size:56px;line-height:1}.tile.add span{font-size:18px}
+.ed{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.ed button{min-height:40px;padding:4px 12px;background:rgba(255,255,255,.92);color:#1f2526;border:0;font-size:15px}
+.hint{color:var(--muted);font-size:15px;margin:0}
+</style>
+<div id="home">
+ <header class="hd"><h1 id="ttl">Anwendungen</h1><button id="bEdit" aria-pressed="false">Bearbeiten</button><button id="bFs">Vollbild</button></header>
+ <main id="tiles" aria-label="Anwendungen"></main>
+ <p class="hint" id="note" aria-live="polite"></p>
+</div>
+
+<style>
+#player{position:fixed;inset:0;background:#000;z-index:5}
+#player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#fab{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:6;width:48px;height:48px;padding:0;border-radius:50%;background:rgba(20,24,25,.55);border:0;color:#fff;opacity:.55}
+#fab:hover,#fab:focus-visible{opacity:1}#fab svg{width:22px;height:22px;display:block;margin:auto}
+.ov{position:fixed;inset:0;background:rgba(10,14,15,.5);display:none;place-items:center;padding:16px;z-index:10}.ov.on{display:grid}
+.panel{background:var(--card);color:var(--ink);border-radius:20px;width:min(640px,100%);max-height:calc(100dvh - 32px);overflow:auto;padding:20px 22px;display:grid;gap:14px}
+.panel h2{margin:0;font-size:24px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row select{border:1.5px solid var(--line);border-radius:12px;background:var(--soft);padding:8px 12px;min-height:46px;font-size:17px;flex:1 1 200px}
+.row label{display:flex;align-items:center;gap:10px;flex:1 1 100%}
+.row input[type=text]{flex:1 1 240px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft);padding:8px 12px;min-height:46px;font-size:17px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:46px;height:46px;padding:0;border-radius:50%;background:var(--c);border:3px solid transparent}.sw button[aria-pressed=true]{border-color:var(--ink)}
+.file{position:relative;overflow:hidden}.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.err{color:var(--red);font-weight:700;margin:0;min-height:1.4em}
+</style>
+<div id="player" hidden><button id="fab" hidden aria-label="Zur Übersicht" title="Zur Übersicht"></button></div>
+<div class="ov" id="ov"><div class="panel" role="dialog" aria-modal="true" id="dlg"></div></div>
+
+<script>
+{
+const GRID='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/></svg>';
+/* Fest eingebaute Anwendungen. Neue: Ordner unter apps/ anlegen und hier eintragen. */
+const BUILTIN=[
+ {id:'jeopardy',title:'Jeopardy',src:'apps/jeopardy/index.html',color:'#0b1fa0',art:'<svg viewBox="0 0 120 90" aria-hidden="true">'+[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${c*40+2}" y="${r*30+2}" width="36" height="26" rx="4" fill="#1630c8" stroke="#000" stroke-opacity=".3" stroke-width="2"/><text x="${c*40+20}" y="${r*30+21}" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="800" font-size="14" fill="#f2c94c">${(r+1)*100}</text>`).join('')).join('')+'</svg>'},
+ {id:'wwm',title:'Wer wird Millionär?',src:'apps/wwm/index.html',color:'#10145a',art:'<svg viewBox="0 0 120 90" aria-hidden="true"><g fill="#0b1044" stroke="#e9c46a" stroke-width="2.5"><path d="M14 10h92l10 12-10 12H14L4 22z"/><path d="M8 50h44l7 9-7 9H8l-7-9z"/><path d="M68 50h44l7 9-7 9H68l-7-9z"/></g><path d="M68 50h44l7 9-7 9H68l-7-9z" fill="#ff9b21" stroke="#e9c46a" stroke-width="2.5"/><text x="60" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#f4f2ff">?</text><text x="20" y="63" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#e9c46a">A</text><text x="80" y="63" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#1b1300">B</text></svg>'}
+];
+const COLORS=['#1d7268','#b3362f','#c77d0a','#2e7d32','#6a3d9a','#1d3557','#c2185b','#37474f'];
+const KEY='spiele.v1',$=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const D0=()=>({order:[],custom:[],sections:[{id:'s1',name:'Spiele'}],sec:{}});
+let S;try{S=Object.assign(D0(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=D0()}
+if(!S.sections.length)S.sections=D0().sections;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* Eigene Anwendungen: HTML liegt in IndexedDB, Kurzinfo in S.custom */
+const IDB={db:null,async open(){if(this.db!==null)return this.db;try{this.db=await new Promise((ok,no)=>{const r=indexedDB.open('spiele',1);r.onupgradeneeded=()=>r.result.createObjectStore('html');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){this.db=false}return this.db},
+ async run(mode,fn){const d=await this.open();if(!d)throw Error('kein Speicher');return new Promise((ok,no)=>{const t=d.transaction('html',mode),q=fn(t.objectStore('html'));t.oncomplete=()=>ok(q.result);t.onerror=()=>no(t.error)})},
+ put(k,v){return this.run('readwrite',s=>s.put(v,k))},get(k){return this.run('readonly',s=>s.get(k))},del(k){return this.run('readwrite',s=>s.delete(k))}};
+const secOf=id=>S.sections.some(x=>x.id===S.sec[id])?S.sec[id]:S.sections[0].id;
+const apps=()=>{const all=[...BUILTIN,...S.custom];const ord=S.order.filter(id=>all.some(a=>a.id===id));all.forEach(a=>{if(!ord.includes(a.id))ord.push(a.id)});S.order=ord;return ord.map(id=>all.find(a=>a.id===id))};
+
+/* ---------- Startseite ---------- */
+let edit=false;const frames={};
+function tileHtml(a,list){const same=list.filter(x=>secOf(x.id)===secOf(a.id)),k=same.indexOf(a);
+ return `<div class="tile" role="button" tabindex="0" data-id="${esc(a.id)}" style="--c:${esc(a.color)}" aria-label="${esc(a.title)} öffnen">
+  <span class="art">${a.art||`<b aria-hidden="true">${esc((a.title.trim()[0]||'?').toUpperCase())}</b>`}</span>${frames[a.id]?`<span class="run">läuft<button data-stop="${esc(a.id)}" aria-label="${esc(a.title)} beenden" title="Beenden">✕</button></span>`:''}<span class="nm">${esc(a.title)}</span>
+  ${edit?`<span class="ed">${k>0?`<button data-mv="-1" data-id="${esc(a.id)}" aria-label="nach vorn">‹</button>`:''}${k<same.length-1?`<button data-mv="1" data-id="${esc(a.id)}" aria-label="nach hinten">›</button>`:''}<button data-edit="${esc(a.id)}">Ändern</button></span>`:''}</div>`}
+function render(){const list=apps(),n=S.sections.length;
+ $('tiles').innerHTML=S.sections.map((x,i)=>{const its=list.filter(a=>secOf(a.id)===x.id);
+  return `<section class="sec" aria-label="${esc(x.name)}"><div class="sh"><h2>${esc(x.name)}</h2>${edit?`${i>0?`<button data-sm="-1" data-s="${x.id}" aria-label="Abschnitt nach oben">↑</button>`:''}${i<n-1?`<button data-sm="1" data-s="${x.id}" aria-label="Abschnitt nach unten">↓</button>`:''}<button data-sr="${x.id}">Umbenennen</button>${n>1?`<button data-sd="${x.id}" class="warn">Löschen</button>`:''}`:''}</div>
+  <div class="grid">${its.map(a=>tileHtml(a,list)).join('')}<button class="tile add" data-add="${x.id}"><b aria-hidden="true">+</b><span>Anwendung hinzufügen</span></button></div></section>`}).join('')+
+  (edit?`<div><button id="sAdd" class="main">+ Abschnitt hinzufügen</button></div>`:'')}
+$('tiles').addEventListener('click',e=>{const t=e.target.closest('button,[data-id]');if(!t)return;const d=t.dataset;
+ if(d.stop){e.stopPropagation();stop(d.stop);return}
+ if(d.mv){const list=apps().filter(a=>secOf(a.id)===secOf(d.id)),k=list.findIndex(a=>a.id===d.id),o=list[k+ +d.mv];const i=S.order.indexOf(d.id),j=S.order.indexOf(o.id);[S.order[i],S.order[j]]=[S.order[j],S.order[i]];save();render();return}
+ if(d.edit){editDlg(d.edit);return}if(d.add){addDlg(d.add);return}
+ if(d.sm){const i=S.sections.findIndex(x=>x.id===d.s),j=i+ +d.sm;[S.sections[i],S.sections[j]]=[S.sections[j],S.sections[i]];save();render();return}
+ if(d.sr){secDlg(d.sr);return}if(d.sd){secDel(d.sd);return}if(t.id==='sAdd'){secDlg();return}
+ if(t.matches('.tile[data-id]'))open(d.id)});
+function stop(id){const f=frames[id];if(!f)return;if(f.src.startsWith('blob:'))URL.revokeObjectURL(f.src);f.remove();delete frames[id];render()}
+$('tiles').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.tile')){e.preventDefault();e.target.click()}});
+$('bEdit').onclick=()=>{edit=!edit;$('bEdit').setAttribute('aria-pressed',edit);$('bEdit').textContent=edit?'Fertig':'Bearbeiten';$('bEdit').classList.toggle('main',edit);render()};
+const secSel=cur=>`<div class="row"><label>Abschnitt <select id="xS">${S.sections.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>`;
+function secDlg(id){const x=S.sections.find(y=>y.id===id),d=$('dlg');
+ d.innerHTML=`<h2>${x?'Abschnitt umbenennen':'Neuer Abschnitt'}</h2><div class="row"><input type="text" id="sN" maxlength="30" placeholder="z. B. Labore" value="${esc(x?x.name:'')}" aria-label="Name des Abschnitts"></div><p class="err" id="sE" aria-live="polite"></p><div class="row"><button id="sX">Abbrechen</button><button id="sOk" class="main">${x?'Speichern':'Anlegen'}</button></div>`;
+ $('sX').onclick=close;const ok=()=>{const v=$('sN').value.trim();if(!v){$('sE').textContent='Gib dem Abschnitt einen Namen.';return}if(x)x.name=v;else S.sections.push({id:'s'+Date.now(),name:v});save();close();render()};
+ $('sOk').onclick=ok;$('sN').onkeydown=e=>{if(e.key==='Enter')ok()};$('ov').classList.add('on');$('sN').focus()}
+function secDel(id){const x=S.sections.find(y=>y.id===id),rest=S.sections.filter(y=>y.id!==id),its=apps().filter(a=>secOf(a.id)===id),d=$('dlg');
+ d.innerHTML=`<h2>Abschnitt „${esc(x.name)}“ löschen?</h2><p style="margin:0">${its.length?`${its.length} Anwendung${its.length>1?'en wandern':' wandert'} in den Abschnitt „${esc(rest[0].name)}“.`:'Der Abschnitt ist leer.'}</p><div class="row"><button id="dNo" class="main">Abbrechen</button><button id="dYes" class="warn">Löschen</button></div>`;
+ $('dNo').onclick=close;$('dYes').onclick=()=>{its.forEach(a=>S.sec[a.id]=rest[0].id);S.sections=rest;save();close();render()};$('ov').classList.add('on');$('dNo').focus()}
+
+/* ---------- Anwendung öffnen: läuft weiter, wenn man zur Übersicht zurückgeht ---------- */
+let cur=null;
+async function open(id){const a=apps().find(x=>x.id===id);if(!a)return;let f=frames[id];
+ if(!f){f=document.createElement('iframe');f.title=a.title;f.allow='fullscreen; autoplay';f.setAttribute('allowfullscreen','');
+  if(a.src)f.src=a.src;else{let html;try{html=await IDB.get(id)}catch(e){}if(!html){note('Diese Anwendung ist auf diesem Gerät nicht mehr gespeichert.');return}f.src=URL.createObjectURL(new Blob([html],{type:'text/html'}))}
+  frames[id]=f;$('player').appendChild(f)}
+ Object.entries(frames).forEach(([k,x])=>x.hidden=k!==id);cur=id;$('fab').hidden=!!a.src;$('player').hidden=false;$('home').hidden=true;try{f.focus()}catch(e){}}
+function home(){if(cur&&frames[cur])frames[cur].hidden=true;cur=null;$('player').hidden=true;$('home').hidden=false;render()}
+addEventListener('message',e=>{if(e.data&&e.data.type==='spiele-home'&&Object.values(frames).some(f=>f.contentWindow===e.source))home()});
+$('fab').innerHTML=GRID;$('fab').onclick=home;
+function note(t){$('note').textContent=t;setTimeout(()=>{if($('note').textContent===t)$('note').textContent=''},5000)}
+
+/* ---------- Eigene Anwendungen ---------- */
+const close=()=>$('ov').classList.remove('on');$('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on'))close()});
+function swatches(sel){return `<div class="sw" role="group" aria-label="Farbe">${COLORS.map(c=>`<button type="button" data-c="${c}" style="--c:${c}" aria-label="Farbe ${c}" aria-pressed="${c===sel}"></button>`).join('')}</div>`}
+function bindSw(d,st){d.querySelector('.sw').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;st.color=b.dataset.c;d.querySelectorAll('.sw button').forEach(x=>x.setAttribute('aria-pressed',x===b))}}
+function addDlg(sec){const st={color:COLORS[S.custom.length%COLORS.length],html:null};const d=$('dlg');
+ d.innerHTML=`<h2>Anwendung hinzufügen</h2>
+ <div class="row"><label class="file"><button type="button" class="main" tabindex="-1">HTML-Datei wählen</button><input type="file" id="aF" accept=".html,.htm,text/html"></label><span id="aN" class="hint"></span></div>
+ <div class="row"><input type="text" id="aT" maxlength="40" placeholder="Name der Kachel" aria-label="Name der Kachel"></div>${secSel(sec||S.sections[0].id)}${swatches(st.color)}<p class="err" id="aE" aria-live="polite"></p>
+ <div class="row"><button id="aX">Abbrechen</button><button id="aOk" class="main">Hinzufügen</button></div>`;
+ bindSw(d,st);$('aX').onclick=close;
+ $('aF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();if(!/<html|<!doctype|<body|<script/i.test(t)){$('aE').textContent='Das sieht nicht nach einer HTML-Datei aus.';return}
+  st.html=t;$('aE').textContent='';$('aN').textContent=f.name;if(!$('aT').value){const m=t.match(/<title>([^<]{1,60})<\/title>/i);$('aT').value=(m?m[1]:f.name.replace(/\.html?$/i,'')).trim().slice(0,40)}};
+ $('aOk').onclick=async()=>{if(!st.html){$('aE').textContent='Wähle zuerst eine HTML-Datei.';return}const title=$('aT').value.trim();if(!title){$('aE').textContent='Gib der Kachel einen Namen.';return}
+  const id='c'+Date.now();try{await IDB.put(id,st.html)}catch(e){$('aE').textContent='Speichern ist auf diesem Gerät nicht möglich.';return}
+  S.custom.push({id,title,color:st.color});S.sec[id]=$('xS').value;save();close();render()};
+ $('ov').classList.add('on')}
+function editDlg(id){const a=S.custom.find(x=>x.id===id);if(!a){const b=BUILTIN.find(x=>x.id===id);if(!b)return;const d=$('dlg');d.innerHTML=`<h2>${esc(b.title)}</h2>${secSel(secOf(id))}<div class="row"><button id="eX">Abbrechen</button><button id="eOk" class="main">Speichern</button></div>`;$('eX').onclick=close;$('eOk').onclick=()=>{S.sec[id]=$('xS').value;save();close();render()};$('ov').classList.add('on');return}const st={color:a.color};const d=$('dlg');
+ d.innerHTML=`<h2>Kachel ändern</h2><div class="row"><input type="text" id="eT" maxlength="40" value="${esc(a.title)}" aria-label="Name der Kachel"></div>${secSel(secOf(id))}${swatches(a.color)}
+ <div class="row"><label class="file"><button type="button" tabindex="-1">Neue Fassung der Datei laden</button><input type="file" id="eF" accept=".html,.htm,text/html"></label><span id="eN" class="hint"></span></div><p class="err" id="eE" aria-live="polite"></p>
+ <div class="row"><button id="eDel" class="warn">Entfernen</button><span style="flex:1"></span><button id="eX">Abbrechen</button><button id="eOk" class="main">Speichern</button></div>`;
+ bindSw(d,st);$('eX').onclick=close;
+ $('eF').onchange=async e=>{const f=e.target.files[0];if(f){st.html=await f.text();$('eN').textContent=f.name}};
+ $('eOk').onclick=async()=>{a.title=$('eT').value.trim()||a.title;a.color=st.color;S.sec[id]=$('xS').value;if(st.html){try{await IDB.put(id,st.html)}catch(e){$('eE').textContent='Speichern nicht möglich.';return}if(frames[id]){frames[id].remove();delete frames[id]}}save();close();render()};
+ $('eDel').onclick=()=>{d.innerHTML=`<h2>„${esc(a.title)}“ entfernen?</h2><p style="margin:0">Die Kachel und die gespeicherte Datei werden von diesem Gerät gelöscht.</p><div class="row"><button id="dNo" class="main">Abbrechen</button><button id="dYes" class="warn">Entfernen</button></div>`;
+  $('dNo').onclick=close;$('dYes').onclick=async()=>{try{await IDB.del(id)}catch(e){}S.custom=S.custom.filter(x=>x.id!==id);S.order=S.order.filter(x=>x!==id);delete S.sec[id];if(frames[id]){frames[id].remove();delete frames[id]}save();close();render()};$('dNo').focus()};
+ $('ov').classList.add('on')}
+
+/* ---------- Vollbild, Offline ---------- */
+const de=document.documentElement,fsF=de.requestFullscreen||de.webkitRequestFullscreen;
+if(!fsF||matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('bFs').hidden=true;
+$('bFs').onclick=()=>{try{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const p=fsF.call(de);p&&p.catch&&p.catch(()=>{})}}catch(e){}};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))&&!/claude|claudeusercontent/.test(location.host)){
+ navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage?.persist?.()}catch(e){}}
+render();
+}
+</script>
+</body>
+</html>

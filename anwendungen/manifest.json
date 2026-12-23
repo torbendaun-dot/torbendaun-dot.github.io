@@ -1,0 +1,2 @@
+{"name":"Anwendungen","short_name":"Apps","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#e6e9e6","theme_color":"#1d7268","lang":"de",
+ "icons":[{"src":"icons/app-180.png","sizes":"180x180","type":"image/png"},{"src":"icons/app-512.png","sizes":"512x512","type":"image/png"}]}
