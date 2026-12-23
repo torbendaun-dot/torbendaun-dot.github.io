@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Jeopardy – Unterricht</title>
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(../../fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(../../fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(../../fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(../../fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(../../fonts/barlow-condensed-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../../fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../../fonts/barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(../../fonts/barlow-condensed-800.woff2) format("woff2")}
+.home{padding:6px 10px}
+/* VOICE: Quizshow-Studio, laut und klar – für Beamer und iPad, Klasse in Teams
+   IDEA: die Jeopardy-Wand: Kategorien oben, Punktekacheln darunter, Teams als Pulte am unteren Rand
+   PICTURE: das Spielbrett selbst füllt den Bildschirm; eine Kachel klappt zur bildschirmfüllenden Frage auf
+   COLOUR and TYPE: Studio-Blau #0b1fa0 mit Goldzahlen, Pulte dunkler, Grün/Rot nur für Punktevergabe; Barlow Condensed
+   LAYOUT: genau ein Bildschirm: Kopfzeile, Brett (1fr), Teamleiste; Größen über --u, kein Scrollen */
+:root{color-scheme:dark;--bg:#050a3a;--tile:#0b1fa0;--tile2:#0a1785;--ink:#fff;--muted:#aab3ec;--gold:#f2c94c;--ok:#2fbf5b;--bad:#d93a3a;--u:min(1vw,1.7vh)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;background:radial-gradient(ellipse 90% 70% at 50% 20%,#14237a,var(--bg) 75%),var(--bg);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+textarea,input{-webkit-user-select:text;user-select:text}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid #3d4cc0;background:#16248c;padding:6px 16px;font-weight:600}
+button:hover:not(:disabled){background:#2233b0}
+button:disabled{opacity:.35;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(var(--u)*1) calc(var(--u)*2)}
+.top h1{margin:0 auto 0 0;font:800 max(22px,calc(var(--u)*3))/1 "Barlow Condensed",sans-serif;letter-spacing:.02em;color:var(--gold);text-shadow:0 3px 0 #000}
+.top small{font:400 max(13px,calc(var(--u)*1.3)) Barlow,sans-serif;color:var(--muted);margin-left:.6em;text-shadow:none;letter-spacing:0}
+.board{display:grid;gap:calc(var(--u)*.7);padding:0 calc(var(--u)*2) calc(var(--u)*1);min-height:0;background:transparent}
+.cat,.tile{border-radius:8px;display:grid;place-items:center;text-align:center;min-height:0;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),0 4px 0 #020520}
+.cat{background:linear-gradient(#1a2fc0,var(--tile2));font:700 max(14px,calc(var(--u)*1.9))/1.1 "Barlow Condensed",sans-serif;padding:4px 6px;hyphens:auto;overflow-wrap:anywhere;text-transform:none}
+.tile{background:linear-gradient(170deg,#1630c8,var(--tile) 45%,var(--tile2));border:0;padding:0;font:800 max(24px,calc(var(--u)*4.4))/1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 3px 0 #000}
+.tile:hover:not(:disabled){background:linear-gradient(170deg,#2440e0,#1428b8)}
+.tile.used{background:#08104e;color:transparent;text-shadow:none;cursor:default;box-shadow:inset 0 0 0 2px rgba(255,255,255,.05)}
+.tile.empty{visibility:hidden}
+.teams{display:grid;grid-template-columns:repeat(var(--tn,3),minmax(0,1fr));gap:calc(var(--u)*1);padding:calc(var(--u)*.6) calc(var(--u)*2) calc(var(--u)*1.4)}
+.team{background:linear-gradient(#141c66,#0a0f45);border:2px solid #2e3aa0;border-radius:12px;padding:calc(var(--u)*.6) calc(var(--u)*1);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px}
+.team.lead{border-color:var(--gold)}
+.team .n{font:600 max(14px,calc(var(--u)*1.6)) "Barlow Condensed",sans-serif;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team .s{font:800 max(24px,calc(var(--u)*3.4))/1 "Barlow Condensed",sans-serif;grid-column:1}
+.team .s.neg{color:#ff8f8f}
+.team .n{background:none;border:0;padding:0;min-height:0;text-align:left;font-weight:600}.team .n:hover{background:none!important;color:#fff}
+.team.turn{background:linear-gradient(#24308a,#141c66)}.team .tag{font:700 max(12px,calc(var(--u)*1.15)) Barlow,sans-serif;color:#1b1300;background:var(--gold);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.team .adj{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;gap:4px}
+.team .adj button{min-height:30px;min-width:44px;padding:0 8px;font-size:15px}
+@media(pointer:coarse){.team .adj button{min-height:36px}}
+/* Fragekarte */
+.ov{position:fixed;inset:0;display:none;z-index:10}
+.ov.on{display:grid}
+.clue{background:radial-gradient(ellipse at 50% 30%,#1a34d0,var(--tile) 50%,#06106a);grid-template-rows:auto auto minmax(0,1fr) auto;padding:calc(var(--u)*2) calc(var(--u)*3) calc(var(--u)*2);gap:calc(var(--u)*1.2);animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:700 max(18px,calc(var(--u)*2.4)) "Barlow Condensed",sans-serif;color:var(--muted)}
+.ch b{color:var(--gold);font-size:1.3em}
+.timer[hidden]{display:block;visibility:hidden}
+.timer{height:10px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:var(--gold);transform-origin:left}
+.cq{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:calc(var(--u)*2.5);min-height:0;overflow:auto}
+.cq .q{font:700 max(24px,calc(var(--u)*4.4))/1.2 Barlow,sans-serif;text-wrap:balance;text-shadow:0 3px 0 rgba(0,0,0,.5);max-width:1500px}
+.cq .a{font:700 max(22px,calc(var(--u)*3.4))/1.2 "Barlow Condensed",sans-serif;color:var(--gold);background:rgba(0,0,0,.3);border-radius:14px;padding:.3em .9em;text-wrap:balance}
+.dd{font:800 max(48px,calc(var(--u)*9))/1 "Barlow Condensed",sans-serif;color:var(--gold);text-shadow:0 5px 0 #000}
+.cf{display:flex;flex-direction:column;gap:10px;align-items:center}
+.score{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.score .tb{display:flex;gap:4px;align-items:center;background:rgba(0,0,0,.3);border-radius:12px;padding:6px 6px 6px 12px}
+.score .tb span{font:600 max(16px,calc(var(--u)*1.7)) "Barlow Condensed",sans-serif;margin-right:4px;max-width:12em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.score .tog{font-size:max(17px,calc(var(--u)*1.9));min-height:max(48px,calc(var(--u)*5));padding:6px 18px}
+.score .tog[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.hint{color:var(--muted);font-size:max(16px,calc(var(--u)*1.7))}
+.score button,.cf .row button{font-size:max(16px,calc(var(--u)*1.7));min-height:max(44px,calc(var(--u)*4))}
+.ok{background:var(--ok)!important;border-color:var(--ok)!important;color:#fff}
+.bad{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff}
+.main{background:var(--gold)!important;color:#1b1300!important;border-color:var(--gold)!important}
+.big{font-size:max(18px,calc(var(--u)*1.9));min-height:max(48px,calc(var(--u)*5))}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+input[type=number]{width:140px;min-height:48px;font-size:22px;text-align:center;background:#050a3a;border:2px solid var(--gold);border-radius:10px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pick button.on{background:var(--gold);color:#1b1300;border-color:var(--gold)}
+/* Dialoge */
+.dlg{background:rgba(2,3,20,.84);place-items:center;padding:16px}
+.card{background:#0c145a;border:2px solid #3d4cc0;border-radius:18px;padding:clamp(16px,2.6vw,30px);width:min(940px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+.card h2{margin:0 0 8px;font:800 clamp(24px,2.4vw,36px)/1.05 "Barlow Condensed",sans-serif;color:var(--gold)}
+.card h4{margin:14px 0 4px;font:700 19px "Barlow Condensed",sans-serif;color:var(--gold)}
+.card p{margin:6px 0}
+textarea{width:100%;height:min(30vh,240px);background:#050a3a;border:1px solid #3d4cc0;border-radius:10px;padding:12px;font:15px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+input[type=text]{min-height:44px;background:#050a3a;border:1px solid #3d4cc0;border-radius:10px;padding:6px 10px;font-size:16px;width:100%}
+code{background:#050a3a;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:8px 0}
+.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+select{min-height:44px;background:#16248c;border:1px solid #3d4cc0;border-radius:10px;padding:6px 10px;font-size:16px}
+.file{display:inline-flex;align-items:center;gap:8px;border:1px dashed var(--gold);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.status{min-height:1.5em;color:var(--muted)}.status.err{color:#ffb4ae}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0}
+.modes label{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;border:2px solid #3d4cc0;border-radius:12px;padding:12px 14px;cursor:pointer}
+.modes label:has(input:checked){border-color:var(--gold);background:#16248c}.modes input{width:22px;height:22px;margin:3px 0 0;accent-color:var(--gold)}
+.modes b{font:700 21px "Barlow Condensed",sans-serif}.modes span{grid-column:2;color:var(--muted);font-size:15px}
+#tNames input{font-size:22px;min-height:54px;font-weight:600}
+.tn{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+details{color:var(--muted)}summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.rank{list-style:none;padding:0;margin:16px 0;display:grid;gap:8px}
+.rank li{display:flex;justify-content:space-between;gap:12px;padding:10px 16px;border-radius:10px;background:#141c66;font:700 26px "Barlow Condensed",sans-serif}
+.rank li:first-child{background:var(--gold);color:#1b1300;font-size:34px}
+@media(max-width:600px){
+ body{height:auto;min-height:100dvh;overflow:auto;display:block}
+ :root{--u:2.2vw}.board{min-height:70vh}.teams{grid-template-columns:repeat(2,minmax(0,1fr))}.tn,.modes{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.clue{animation:none}.timer i{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button id="bHome" class="home" hidden aria-label="Zur Übersicht" title="Zur Übersicht"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/></svg></button>
+  <h1>JEOPARDY!</h1>
+  <button id="bUndo" disabled>Rückgängig</button>
+  <button id="bT">Teams &amp; Modus</button>
+  <button id="bQ">Fragen</button>
+  <button id="bNew">Neues Spiel</button>
+  <button id="bFs">Vollbild</button>
+</header>
+<main class="board" id="board"></main>
+<footer class="teams" id="teams"></footer>
+
+<div class="ov clue" id="ovC" role="dialog" aria-modal="true" aria-labelledby="cCat">
+  <div class="ch"><span id="cCat"></span><b id="cVal"></b></div>
+  <div class="timer" id="timer" hidden><i id="tBar"></i></div>
+  <div class="cq" id="cq"></div>
+  <div class="cf" id="cf"></div>
+</div>
+
+<div class="ov dlg" id="ovQ" role="dialog" aria-modal="true" aria-labelledby="hQ">
+  <div class="card">
+    <h2 id="hQ">Fragen</h2>
+    <p class="status err" style="margin-top:0">Achtung: Hier stehen alle Antworten – nicht am Beamer öffnen.</p>
+    <p>Eine Frage pro Zeile, getrennt durch Semikolon oder Tabulator (aus Excel kopiert):<br>
+      <code>Kategorie;Punkte;Frage;Antwort</code><br>
+      Punkte: 100–500 (oder Stufe 1–5). Ohne Punkte-Spalte (<code>Kategorie;Frage;Antwort</code>) zählen die Fragen in ihrer Reihenfolge 100, 200, 300 … Gibt es mehrere Fragen pro Kategorie und Punktwert, wird pro Spiel zufällig eine gewählt. Bis zu 6 Kategorien mit je bis zu 6 Feldern.</p>
+    <div class="opts">
+      <label class="file">Datei wählen (.csv, .txt)<input type="file" id="file" accept=".csv,.txt,.tsv,text/plain"></label>
+    </div>
+    <textarea id="src" spellcheck="false" aria-label="Fragenliste"></textarea>
+    <p class="status" id="status"></p>
+    <details><summary>Tipps zum Erstellen in Excel</summary><p>Vier Spalten anlegen (Kategorie, Punkte, Frage, Antwort), Zeilen markieren, kopieren und hier einfügen. Oder „Speichern unter → CSV“ und die Datei oben wählen. Zeilen mit # werden ignoriert.</p></details>
+    <div class="btns">
+      <button id="bEx">Beispiel laden</button>
+      <button id="bCopy">Vorlage kopieren</button>
+      <button id="bCancel">Abbrechen</button>
+      <button class="main" id="bApply">Übernehmen &amp; neues Spiel</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov dlg" id="ovT" role="dialog" aria-modal="true" aria-labelledby="hT">
+  <div class="card">
+    <h2 id="hT">Teams &amp; Spielmodus</h2>
+    <h4>Spielmodus</h4>
+    <div class="modes">
+      <label><input type="radio" name="mode" value="one"><b>Ein Team antwortet</b><span>Du vergibst die Punkte an das Team, das richtig geantwortet hat.</span></label>
+      <label><input type="radio" name="mode" value="all"><b>Alle Teams gleichzeitig</b><span>Alle schreiben ihre Antwort auf. Nach dem Aufdecken markierst du alle richtigen Teams.</span></label>
+    </div>
+    <h4>Teams</h4>
+    <div class="opts"><label>Anzahl <select id="tCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label></div>
+    <div class="tn" id="tNames"></div>
+    <h4>Regeln</h4>
+    <div class="opts">
+      <label><input type="checkbox" id="oDD"> Daily Double (ab dem nächsten Spiel)</label>
+      <label><input type="checkbox" id="oMinus"> Minuspunkte bei falscher Antwort</label>
+      <label>Zeit pro Frage <select id="oTimer"><option value="0">ohne</option><option value="15">15 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></label>
+    </div>
+    <p style="color:var(--muted)">Tipp: Ein Klick auf einen Teamnamen unten am Brett legt fest, welches Team als Nächstes ein Feld wählt.</p>
+    <div class="btns"><button id="bTCancel">Abbrechen</button><button class="main" id="bTApply">Übernehmen</button></div>
+  </div>
+</div>
+
+<div class="ov dlg" id="ovNew" role="alertdialog" aria-modal="true" aria-labelledby="hNew" aria-describedby="pNew">
+  <div class="card" style="width:min(560px,100%)"><h2 id="hNew">Neues Spiel starten?</h2>
+    <p id="pNew">Der aktuelle Spielstand und alle Punkte gehen verloren. Teams und Fragen bleiben erhalten.</p>
+    <div class="btns"><button class="main" id="bNewNo">Abbrechen</button><button class="bad" id="bNewYes">Ja, neues Spiel</button></div></div>
+</div>
+
+<div class="ov dlg" id="ovEnd" role="dialog" aria-modal="true" aria-labelledby="hEnd">
+  <div class="card" style="width:min(600px,100%)"><h2 id="hEnd">Endstand</h2><ol class="rank" id="rank"></ol>
+    <div class="btns"><button id="bEndClose">Brett ansehen</button><button class="main" id="bEndNew">Neues Spiel</button></div></div>
+</div>
+
+<script>
+{
+const EXAMPLE=`# Beispiel – Kategorie;Punkte;Frage;Antwort
+Licht & Schatten;100;Was braucht man außer einem Gegenstand, damit ein Schatten entsteht?;Eine Lichtquelle
+Licht & Schatten;200;Wie breitet sich Licht in Luft aus?;Geradlinig
+Licht & Schatten;300;Wie heißt der Bereich, der von keiner von zwei Lampen beleuchtet wird?;Kernschatten
+Licht & Schatten;400;Welcher Himmelskörper steht bei einer Sonnenfinsternis zwischen Sonne und Erde?;Der Mond
+Licht & Schatten;500;Bei welcher Mondphase kann eine Sonnenfinsternis stattfinden?;Neumond
+Tierwelt;100;Wie viele Beine hat eine Spinne?;Acht
+Tierwelt;200;Welches Säugetier kann fliegen?;Die Fledermaus
+Tierwelt;300;Wie nennt man Tiere, die nur Pflanzen fressen?;Pflanzenfresser (Herbivoren)
+Tierwelt;400;Welcher Vogel kann rückwärts fliegen?;Der Kolibri
+Tierwelt;500;Wie heißt die Verwandlung von der Raupe zum Schmetterling?;Metamorphose
+Deutschland;100;Wie heißt die Hauptstadt Deutschlands?;Berlin
+Deutschland;200;Wie viele Bundesländer hat Deutschland?;16
+Deutschland;300;Welcher Fluss fließt durch Köln?;Der Rhein
+Deutschland;400;Wie heißt der höchste Berg Deutschlands?;Die Zugspitze
+Deutschland;500;In welchem Jahr wurde Deutschland wiedervereinigt?;1990
+Sprache;100;Wie lautet die Mehrzahl von „Buch“?;Bücher
+Sprache;200;Welche Wortart ist „schnell“?;Adjektiv
+Sprache;300;Wie nennt man ein Wort mit gleicher Bedeutung wie ein anderes?;Synonym
+Sprache;400;Was bedeutet „jemandem einen Bären aufbinden“?;Jemandem etwas Unwahres erzählen
+Sprache;500;In welcher Zeitform steht „ich war gegangen“?;Plusquamperfekt
+Mathe;100;Was ist 7 · 8?;56
+Mathe;200;Wie viele Grad hat ein rechter Winkel?;90°
+Mathe;300;Wie heißt ein Viereck mit vier gleich langen Seiten und vier rechten Winkeln?;Quadrat
+Mathe;400;Was ist die Quadratwurzel aus 144?;12
+Mathe;500;Wie berechnet man den Flächeninhalt eines Dreiecks?;Grundseite · Höhe : 2`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pts=n=>n.toLocaleString('de-DE');
+
+let cfg=(()=>{let c=null;try{c=JSON.parse(store.get('jp.cfg'))}catch(e){}
+  return Object.assign({src:EXAMPLE,teams:['Team 1','Team 2','Team 3'],dd:true,minus:false,timer:0,mode:'one'},c||{})})();
+let G=null,tInt=null;
+const save=()=>store.set('jp.game',JSON.stringify(G));
+
+function parse(text){
+  const rows=[],err=[];
+  text.split(/\r?\n/).forEach((line,i)=>{
+    const s=line.trim();if(!s||s.startsWith('#'))return;
+    const sep=s.includes('\t')?'\t':s.includes(';')?';':'|';
+    let p=s.split(sep).map(x=>x.trim().replace(/^"(.*)"$/,'$1').replace(/""/g,'"'));
+    while(p.length>4&&p[p.length-1]==='')p.pop();
+    if(p.length===4){
+      const v=parseFloat(p[1].replace(/\./g,'').replace(',','.'));
+      if(!isFinite(v)){if(!rows.length&&/kategorie|category/i.test(p[0]))return;err.push(`Zeile ${i+1}: Punkte ist keine Zahl`);return}
+      if(!p[2]||!p[3]){err.push(`Zeile ${i+1}: Frage oder Antwort fehlt`);return}
+      rows.push({c:p[0],v:v<=10?v*100:v,q:p[2],a:p[3]});
+    }else if(p.length===3){
+      if(!rows.length&&/kategorie|category/i.test(p[0]))return;
+      rows.push({c:p[0],v:null,q:p[1],a:p[2]});
+    }else err.push(`Zeile ${i+1}: ${p.length} statt 4 Felder`);
+  });
+  const cats=[];rows.forEach(r=>{let c=cats.find(x=>x.name===r.c);if(!c){c={name:r.c,rows:[]};cats.push(c)}c.rows.push(r)});
+  cats.forEach(c=>{let k=0;c.rows.forEach(r=>{k++;if(r.v==null)r.v=k*100})});
+  return{rows,cats,err};
+}
+function build(){
+  let {cats}=parse(cfg.src);if(!cats.length)cats=parse(EXAMPLE).cats;
+  cats=cats.slice(0,6).map(c=>{const vals=[...new Set(c.rows.map(r=>r.v))].sort((a,b)=>a-b).slice(0,6);
+    return{name:c.name,items:vals.map(v=>{const r=shuffle(c.rows.filter(x=>x.v===v))[0];return{v,q:r.q,a:r.a,used:false,dd:false}})}});
+  return cats;
+}
+function newGame(){
+  const cats=build();
+  G={cats,scores:cfg.teams.map(()=>0),log:[],turn:0};
+  if(cfg.dd){const cand=[];cats.forEach((c,ci)=>c.items.forEach((it,ii)=>{if(ii>0||c.items.length===1)cand.push([ci,ii])}));
+    if(cand.length){const [ci,ii]=cand[Math.random()*cand.length|0];cats[ci].items[ii].dd=true}}
+  save();closeAll();render();
+}
+function render(){
+  const cats=G.cats,rows=Math.max(...cats.map(c=>c.items.length));
+  const b=$('board');
+  b.style.gridTemplateColumns=`repeat(${cats.length},minmax(0,1fr))`;
+  b.style.gridTemplateRows=`minmax(0,1.15fr) repeat(${rows},minmax(0,1fr))`;
+  let h=cats.map(c=>`<div class="cat">${esc(c.name)}</div>`).join('');
+  for(let r=0;r<rows;r++)h+=cats.map((c,ci)=>{const it=c.items[r];
+    if(!it)return'<div class="tile empty"></div>';
+    return `<button class="tile ${it.used?'used':''}" data-c="${ci}" data-r="${r}" ${it.used?'disabled aria-label="beantwortet"':`aria-label="${esc(c.name)} für ${it.v}"`}>${pts(it.v)}</button>`}).join('');
+  b.innerHTML=h;
+  const max=Math.max(...G.scores);
+  $('teams').style.setProperty('--tn',cfg.teams.length);
+  $('teams').innerHTML=cfg.teams.map((n,i)=>`<div class="team ${G.scores[i]===max&&max>0?'lead':''} ${G.turn===i?'turn':''}"><span><button class="n" data-turn="${i}" aria-label="${esc(n)} ist am Zug">${esc(n)}</button>${G.turn===i?'<span class="tag">am Zug</span>':''}</span><span class="s ${G.scores[i]<0?'neg':''}">${pts(G.scores[i])}</span><div class="adj"><button data-t="${i}" data-d="100" aria-label="${esc(n)} plus 100">+100</button><button data-t="${i}" data-d="-100" aria-label="${esc(n)} minus 100">−100</button></div></div>`).join('');
+  $('bUndo').disabled=!G.log.length;
+}
+function addLog(entry){G.log.push(entry);if(G.log.length>50)G.log.shift()}
+function undo(){const e=G.log.pop();if(!e)return;
+  e.d.forEach(([t,v])=>{if(t<G.scores.length)G.scores[t]-=v});if(e.tile){G.cats[e.tile[0]].items[e.tile[1]].used=false}if(e.turn!=null)G.turn=Math.min(e.turn,cfg.teams.length-1);
+  save();render()}
+
+/* Frage */
+let cur=null;
+function openClue(ci,r){const it=G.cats[ci].items[r];if(!it||it.used)return;
+  cur={ci,r,it,phase:it.dd?'wager':'q',team:it.dd?G.turn:-1,wager:it.v,d:[],wrong:[],okSet:[]};
+  $('cCat').textContent=G.cats[ci].name;$('cVal').textContent=pts(it.v);
+  $('ovC').classList.add('on');drawClue();if(!it.dd)startTimer();}
+function startTimer(){stopTimer();const s=+cfg.timer;if(!s){$('timer').hidden=true;return}
+  $('timer').hidden=false;const bar=$('tBar');bar.style.transition='none';bar.style.transform='scaleX(1)';bar.style.background='var(--gold)';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition=`transform ${s}s linear`;bar.style.transform='scaleX(0)'}));
+  tInt=setTimeout(()=>{bar.style.background='var(--bad)'},s*1000)}
+function stopTimer(){clearTimeout(tInt);const bar=$('tBar');if(bar){const m=getComputedStyle(bar).transform;bar.style.transition='none';bar.style.transform=m==='none'?'':m}}
+function drawClue(){
+  const {it,phase}=cur;const q=$('cq'),f=$('cf');
+  if(phase==='wager'){$('timer').hidden=true;
+    const maxW=Math.max(it.v,...G.scores,500);
+    q.innerHTML=`<div class="dd">DAILY DOUBLE!</div><div>Welches Team ist dran – und wie viele Punkte setzt es?</div>`;
+    f.innerHTML=`<div class="pick">${cfg.teams.map((n,i)=>`<button data-pick="${i}" class="${cur.team===i?'on':''}">${esc(n)}</button>`).join('')}</div>
+      <div class="row"><label for="wager">Einsatz</label><input type="number" id="wager" min="0" max="${maxW}" step="100" value="${cur.wager}"><span style="color:var(--muted)">max. ${pts(maxW)}</span>
+      <button class="main big" id="cGo" ${cur.team<0?'disabled':''}>Frage zeigen</button></div>`;
+    return}
+  q.innerHTML=`<div class="q">${esc(it.q)}</div>${phase==='a'?`<div class="a">${esc(it.a)}</div>`:''}`;
+  const val=it.dd?cur.wager:it.v;
+  if(cfg.mode==='all'&&!it.dd){
+    if(phase==='q'){f.innerHTML=`<div class="hint">Alle Teams schreiben ihre Antwort auf.</div><div class="row"><button class="main big" id="cShow">Antwort zeigen</button><button id="cBack">Zurück (Feld bleibt offen)</button></div>`;return}
+    f.innerHTML=`<div class="hint">Welche Teams lagen richtig?${cfg.minus?` Nicht markierte Teams bekommen −${pts(val)}.`:''}</div>
+    <div class="score">${cfg.teams.map((n,i)=>`<button class="tog" data-tog="${i}" aria-pressed="${cur.okSet.includes(i)}">${cur.okSet.includes(i)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
+    <div class="row"><button class="main big" id="cMulti">${cur.okSet.length?`Punkte vergeben (+${pts(val)})`:'Niemand richtig – Feld schließen'}</button><button id="cBack">Zurück (Feld bleibt offen)</button></div>`;
+    return}
+  const teams=it.dd?[cur.team]:cfg.teams.map((_,i)=>i);
+  f.innerHTML=(phase==='q'?`<div class="row"><button class="main big" id="cShow">Antwort zeigen</button></div>`:'')+
+    `<div class="score">${teams.map(i=>`<div class="tb"><span>${esc(cfg.teams[i])}</span><button class="ok" data-ok="${i}" aria-label="${esc(cfg.teams[i])} richtig">+${pts(val)}</button>${cfg.minus||it.dd?`<button class="${cur.wrong.includes(i)?'bad':''}" data-bad="${i}" ${cur.wrong.includes(i)?'disabled':''} aria-label="${esc(cfg.teams[i])} falsch">−${pts(val)}</button>`:''}</div>`).join('')}</div>
+    <div class="row"><button id="cNone">Niemand – Feld schließen</button><button id="cBack">Zurück (Feld bleibt offen)</button></div>`;
+}
+function finish(okTeam,multi){const {ci,r,it}=cur;const val=it.dd?cur.wager:it.v;
+  if(multi)cfg.teams.forEach((_,i)=>{const d=cur.okSet.includes(i)?val:cfg.minus?-val:0;if(d){G.scores[i]+=d;cur.d.push([i,d])}});
+  else if(okTeam>=0){G.scores[okTeam]+=val;cur.d.push([okTeam,val])}
+  it.used=true;addLog({d:cur.d,tile:[ci,r],turn:G.turn});G.turn=(G.turn+1)%cfg.teams.length;cur=null;stopTimer();$('ovC').classList.remove('on');save();render();
+  if(G.cats.every(c=>c.items.every(x=>x.used)))showEnd();}
+function wrong(t){const val=cur.it.dd?cur.wager:cur.it.v;G.scores[t]-=val;cur.d.push([t,-val]);cur.wrong.push(t);save();render();
+  if(cur.it.dd){finish(-1);return}drawClue()}
+function back(){if(cur&&cur.d.length){addLog({d:cur.d});}cur=null;stopTimer();$('ovC').classList.remove('on');save();render()}
+function showEnd(){const order=cfg.teams.map((n,i)=>({n,s:G.scores[i]})).sort((a,b)=>b.s-a.s);
+  $('rank').innerHTML=order.map(o=>`<li><span>${esc(o.n)}</span><span>${pts(o.s)}</span></li>`).join('');$('ovEnd').classList.add('on')}
+
+$('board').addEventListener('click',e=>{const t=e.target.closest('.tile');if(t&&!t.disabled)openClue(+t.dataset.c,+t.dataset.r)});
+$('teams').addEventListener('click',e=>{const tb=e.target.closest('[data-turn]');if(tb){G.turn=+tb.dataset.turn;save();render();return}const b=e.target.closest('[data-t]');if(!b)return;const t=+b.dataset.t,d=+b.dataset.d;G.scores[t]+=d;addLog({d:[[t,d]]});save();render()});
+$('cf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!cur)return;
+  if(b.dataset.pick!=null){cur.team=+b.dataset.pick;cur.wager=Math.max(0,+$('wager').value||0);drawClue()}
+  else if(b.id==='cGo'){cur.wager=Math.max(0,Math.round(+$('wager').value||0));$('cVal').textContent='Einsatz '+pts(cur.wager);cur.phase='q';drawClue();startTimer()}
+  else if(b.id==='cShow'){cur.phase='a';stopTimer();drawClue()}
+  else if(b.dataset.tog!=null)toggle(+b.dataset.tog);
+  else if(b.id==='cMulti')finish(-1,true);
+  else if(b.dataset.ok!=null)finish(+b.dataset.ok);
+  else if(b.dataset.bad!=null)wrong(+b.dataset.bad);
+  else if(b.id==='cNone')finish(-1);
+  else if(b.id==='cBack')back()});
+
+function toggle(i){const k=cur.okSet.indexOf(i);if(k<0)cur.okSet.push(i);else cur.okSet.splice(k,1);drawClue()}
+/* Einstellungen */
+function teamInputs(n,names){$('tNames').innerHTML=Array.from({length:n},(_,i)=>`<input type="text" id="tn${i}" maxlength="30" value="${esc(names[i]||'Team '+(i+1))}" placeholder="Team ${i+1}" aria-label="Name Team ${i+1}">`).join('')}
+function check(){const r=parse($('src').value);const s=$('status');
+  const info=r.cats.slice(0,6).map(c=>`${c.name} (${c.rows.length})`).join(', ');
+  s.className='status'+(r.err.length?' err':'');
+  s.textContent=`${r.rows.length} Fragen in ${r.cats.length} Kategorien${info?': '+info:''}`+(r.cats.length>6?' · nur die ersten 6 Kategorien werden verwendet':'')+(r.err.length?` · ${r.err.length} Problem(e): ${r.err.slice(0,3).join('; ')}`:'');
+  $('bApply').disabled=!r.rows.length}
+function openQ(){$('src').value=cfg.src;check();$('ovQ').classList.add('on')}
+function apply(){cfg.src=$('src').value;store.set('jp.cfg',JSON.stringify(cfg));newGame()}
+function openT(){$('tCount').value=cfg.teams.length;teamInputs(cfg.teams.length,cfg.teams);
+  document.querySelectorAll('[name=mode]').forEach(x=>x.checked=x.value===cfg.mode);
+  $('oDD').checked=cfg.dd;$('oMinus').checked=cfg.minus;$('oTimer').value=String(cfg.timer);$('ovT').classList.add('on');$('tn0').focus()}
+function fitScores(){const n=cfg.teams.length;G.scores=Array.from({length:n},(_,i)=>G.scores[i]||0);G.turn=Math.min(G.turn||0,n-1)}
+function applyT(){const n=+$('tCount').value;
+  Object.assign(cfg,{teams:Array.from({length:n},(_,i)=>($('tn'+i).value.trim()||'Team '+(i+1))),mode:(document.querySelector('[name=mode]:checked')||{}).value||'one',dd:$('oDD').checked,minus:$('oMinus').checked,timer:+$('oTimer').value});
+  store.set('jp.cfg',JSON.stringify(cfg));fitScores();save();$('ovT').classList.remove('on');render()}
+function closeAll(){document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));cur=null;stopTimer()}
+$('tCount').onchange=()=>{const names=[...document.querySelectorAll('#tNames input')].map(x=>x.value);teamInputs(+$('tCount').value,names)};
+$('bQ').onclick=openQ;$('bT').onclick=openT;$('bTCancel').onclick=()=>$('ovT').classList.remove('on');$('bTApply').onclick=applyT;$('bCancel').onclick=()=>$('ovQ').classList.remove('on');$('bApply').onclick=apply;
+$('bNew').onclick=()=>{$('ovNew').classList.add('on');$('bNewNo').focus()};$('bNewNo').onclick=()=>$('ovNew').classList.remove('on');$('bNewYes').onclick=newGame;$('bUndo').onclick=undo;
+$('bEx').onclick=()=>{$('src').value=EXAMPLE;check()};
+$('bCopy').onclick=async()=>{const t='Kategorie;Punkte;Frage;Antwort\nOptik;100;Wie breitet sich Licht aus?;Geradlinig';
+  try{await navigator.clipboard.writeText(t);$('status').textContent='Vorlage in die Zwischenablage kopiert.'}catch(e){$('src').value=t+'\n'+$('src').value;check()}};
+$('src').addEventListener('input',check);
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const t=String(r.result);if(t.includes(String.fromCharCode(65533))){const r2=new FileReader();r2.onload=()=>{$('src').value=String(r2.result);check()};r2.readAsText(f,'windows-1252');return}
+    $('src').value=t;check()};
+  r.readAsText(f,'utf-8');e.target.value=''});
+$('bEndClose').onclick=()=>$('ovEnd').classList.remove('on');$('bEndNew').onclick=newGame;
+const de=document.documentElement,fsOK=!!(de.requestFullscreen||de.webkitRequestFullscreen);
+if(!fsOK)$('bFs').hidden=true;
+function fs(){const d=document;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const p=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+$('bFs').onclick=fs;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('#tNames input')&&e.key==='Enter'){const nx=$('tn'+(+e.target.id.slice(2)+1));if(nx)nx.focus();else applyT();e.preventDefault();return}
+  if(e.target.matches('textarea,input,select'))return;
+  if(cur&&cfg.mode==='all'&&!cur.it.dd&&cur.phase==='a'){if(/^[1-6]$/.test(e.key)&&+e.key<=cfg.teams.length){toggle(+e.key-1);return}if(e.key==='Enter'){finish(-1,true);e.preventDefault();return}}
+  if(e.key==='Escape'){if(cur)back();else document.querySelectorAll('.ov.on').forEach(o=>o.classList.remove('on'));return}
+  if(cur&&(e.key===' '||e.key==='Enter')&&cur.phase==='q'){cur.phase='a';stopTimer();drawClue();e.preventDefault();return}
+  if(!document.querySelector('.ov.on')&&(e.key==='f'||e.key==='F')&&fsOK)fs();
+});
+/* Spielstand nach Neuladen fortsetzen */
+let saved=null;try{saved=JSON.parse(store.get('jp.game'))}catch(e){}
+if(saved&&saved.cats&&saved.scores){G=saved;fitScores();render()}else newGame();
+}
+</script>
+<script>/* In der Spielesammlung: Knopf zur Übersicht */
+try{if(window.parent!==window){const h=document.getElementById("bHome");h.hidden=false;h.onclick=()=>parent.postMessage({type:"spiele-home"},"*")}}catch(e){}</script>
+</body>
+</html>
