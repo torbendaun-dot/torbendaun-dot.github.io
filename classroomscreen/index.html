@@ -46,6 +46,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .zl{min-width:72px;font-variant-numeric:tabular-nums}.zb svg{width:22px;height:22px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #empty{display:grid;gap:14px;justify-items:center;text-align:center;padding:24px;color:var(--muted)}
 #empty b{font-size:clamp(22px,2.6vw,34px);color:var(--ink)}
+#stage>#pdf,#stage>#appv,#stage>#vidv{grid-area:1/1}
+#appv,#vidv{position:relative;min-height:0;background:#000}
+#appv iframe,#vidv iframe,#vidv video{position:absolute;inset:0;width:100%;height:100%;border:0}#appv iframe{background:#fff}
+.vmsg{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-align:center;padding:24px;font-size:20px}
+#app:not(.k-pdf) .pz{display:none}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{font-size:17px}.tabs button[aria-selected=true]{background:var(--teal);border-color:var(--teal);color:var(--on)}
+.atiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.at{position:relative;aspect-ratio:4/3;border-radius:16px;background:var(--c);color:#fff;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;cursor:pointer;border:0;padding:0;text-align:left;min-height:0}
+.at .art{position:absolute;inset:0 0 32% 0;display:grid;place-items:center}.at .art svg{width:66%;height:auto;max-height:90%}.at .art b{font-size:54px;line-height:1;opacity:.9}
+.at .nm{position:relative;padding:8px 12px;font-size:17px;line-height:1.2;background:rgba(0,0,0,.28)}
+.at .run{position:absolute;top:6px;left:6px;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.5);border-radius:999px;padding:1px 3px 1px 10px;font-size:13px}
+.at .run button,.at .ed button{min-height:32px;min-width:32px;padding:0 8px;border-radius:999px;border:0;background:#fff;color:#1f2526;font-size:13px}
+.at .ed{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+.at.add{background:transparent;border:2.5px dashed var(--line);color:var(--muted);justify-content:center;align-items:center;text-align:center;font-size:15px;font-weight:700}.at.add b{font-size:40px;line-height:1}
+.secH{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.secH h3{margin:0 auto 0 0!important;font-size:19px!important;color:var(--ink)!important}.secH button{min-height:36px;padding:2px 10px;font-size:14px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:44px;height:44px;padding:0;border-radius:50%;background:var(--c);border:3px solid transparent}.sw button[aria-pressed=true]{border-color:var(--ink)}
+.err{color:var(--red);font-weight:700;margin:0;min-height:1.3em}
 #mini{position:absolute;top:12px;right:12px;display:none;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 12px;font:700 26px AH;font-variant-numeric:tabular-nums}
 #app.lay-pdf #mini.on{display:flex}#mini .ico{width:34px;height:34px}
 /* untere Leiste */
@@ -143,8 +160,10 @@ button.warn{background:var(--red);border-color:var(--red);color:#fff}
  </div>
  <main id="stage">
   <div id="pdf"><canvas id="cv" hidden></canvas>
-   <div id="empty"><b>Kein PDF geöffnet</b><span>Präsentationen vorher als PDF exportieren.</span><button id="eOpen" class="main">PDF auswählen</button></div>
+   <div id="empty"><b>Nichts geöffnet</b><span>Wähle ein PDF, eine App oder ein Video.</span><div class="row" style="justify-content:center"><button id="eOpen" class="main">PDF</button><button id="eApp" class="main">App</button><button id="eVid" class="main">Video</button></div></div>
   </div>
+  <div id="appv" hidden></div>
+  <div id="vidv" hidden></div>
   <div id="mini" aria-hidden="true"></div>
  </main>
  <section class="card" id="cList">
@@ -153,8 +172,8 @@ button.warn{background:var(--red);border-color:var(--red);color:#fff}
   </section>
  <nav id="bar" aria-label="Steuerung">
   <div id="barL"></div>
-  <button id="pPrev" class="pc" aria-label="Vorige Seite">‹</button><button id="pNum" class="pc num" aria-label="Seite wählen">– / –</button><button id="pNext" class="pc" aria-label="Nächste Seite">›</button><button id="zOut" class="pc zb" aria-label="Verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6"/></svg></button><button id="zFit" class="pc zl" aria-label="Ganze Seite zeigen">100 %</button><button id="zIn" class="pc zb" aria-label="Vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button><button id="pLib" class="pc">PDFs</button>
-  <span class="views" role="group" aria-label="Ansicht"><button class="vb" data-l="split" aria-label="PDF mit Werkzeugen" title="PDF mit Werkzeugen"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3"/><rect x="26" y="1" width="9" height="6" rx="2"/><rect x="26" y="9" width="9" height="6" rx="2"/><rect x="26" y="17" width="9" height="6" rx="2"/></svg></button><button class="vb" data-l="pdf" aria-label="Nur PDF" title="Nur PDF"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="34" height="22" rx="3"/></svg></button><button class="vb" data-l="tools" aria-label="Ohne PDF" title="Ohne PDF"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="16" height="10" rx="2"/><rect x="19" y="1" width="16" height="10" rx="2"/><rect x="1" y="13" width="16" height="10" rx="2"/><rect x="19" y="13" width="16" height="10" rx="2"/></svg></button></span>
+  <button id="pPrev" class="pz pc" aria-label="Vorige Seite">‹</button><button id="pNum" class="pz pc num" aria-label="Seite wählen">– / –</button><button id="pNext" class="pz pc" aria-label="Nächste Seite">›</button><button id="zOut" class="pz pc zb" aria-label="Verkleinern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6"/></svg></button><button id="zFit" class="pz pc zl" aria-label="Ganze Seite zeigen">100 %</button><button id="zIn" class="pz pc zb" aria-label="Vergrößern"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg></button><button id="pLib" class="pc">Inhalte</button>
+  <span class="views" role="group" aria-label="Ansicht"><button class="vb" data-l="split" aria-label="Inhalt mit Werkzeugen" title="Inhalt mit Werkzeugen"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="3"/><rect x="26" y="1" width="9" height="6" rx="2"/><rect x="26" y="9" width="9" height="6" rx="2"/><rect x="26" y="17" width="9" height="6" rx="2"/></svg></button><button class="vb" data-l="pdf" aria-label="Nur Inhalt" title="Nur Inhalt"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="34" height="22" rx="3"/></svg></button><button class="vb" data-l="tools" aria-label="Ohne Inhalt" title="Ohne Inhalt"><svg viewBox="0 0 36 24" aria-hidden="true"><rect x="1" y="1" width="16" height="10" rx="2"/><rect x="19" y="1" width="16" height="10" rx="2"/><rect x="1" y="13" width="16" height="10" rx="2"/><rect x="19" y="13" width="16" height="10" rx="2"/></svg></button></span>
   <button id="bMenu">Menü</button>
  </nav>
 </div>
@@ -200,6 +219,8 @@ const fresh=()=>({form:{soc:'plenum',label:'',hints:[],text:'',next:'',phase:''}
  amp:{on:false,mode:'hand',lvl:0,a:42,b:58},show:{form:true,phase:true,timer:true,list:true},list:[],courses:[],course:'',layout:'split',pdf:'',pages:{},pdfs:[]});
 let S;try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(KEY))||window.claude?.hot?.data||{})}catch(e){S=fresh()}
 S.show=Object.assign({form:true,phase:true,timer:true,list:true},S.show);
+S.apps=Object.assign({custom:[],order:[],sections:[{id:'s1',name:'Spiele'}],sec:{}},S.apps);if(!S.apps.sections.length)S.apps.sections=[{id:'s1',name:'Spiele'}];
+S.videos=S.videos||[];S.cur=S.cur||{kind:'pdf',id:''};let KIND='pdf';
 let sT;const store=()=>{clearTimeout(sT);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},save=()=>{clearTimeout(sT);sT=setTimeout(store,200)};
 addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')store()});
 window.claude?.hot?.snapshot?.(()=>S);
@@ -347,15 +368,16 @@ function courseSheet(id){const c=S.courses.find(k=>k.id===id);
   b.querySelector('#cDel').onclick=()=>ask('Kurs löschen?',`„${c.name}“ mit ${c.names.length} Namen wird gelöscht.`,'Löschen',()=>{S.courses.splice(S.courses.indexOf(c),1);if(S.course===c.id)S.course='';save();courseSheet()})})}
 
 /* ---------- PDF ---------- */
-const IDB={db:null,mem:{},async open(){if(this.db!==null)return this.db;try{this.db=await new Promise((ok,no)=>{const r=indexedDB.open('cockpit',1);r.onupgradeneeded=()=>r.result.createObjectStore('pdf');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){this.db=false}return this.db},
- async tx(mode,fn){const d=await this.open();if(!d)return fn(null);return new Promise((ok,no)=>{const t=d.transaction('pdf',mode),s=t.objectStore('pdf'),r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})},
+const IDB={db:null,mem:{},async open(){if(this.db!==null)return this.db;try{this.db=await new Promise((ok,no)=>{const r=indexedDB.open('cockpit',2);r.onupgradeneeded=()=>{const d=r.result;for(const n of['pdf','html'])if(!d.objectStoreNames.contains(n))d.createObjectStore(n)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}catch(e){this.db=false}return this.db},
+ async tx(mode,fn,st='pdf'){const d=await this.open();if(!d)return fn(null);return new Promise((ok,no)=>{const t=d.transaction(st,mode),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})},
  async put(k,v){this.mem[k]=v;try{await this.tx('readwrite',s=>s&&s.put(v,k))}catch(e){}},async get(k){if(this.mem[k])return this.mem[k];try{return await this.tx('readonly',s=>s&&s.get(k))}catch(e){return null}},
- async del(k){delete this.mem[k];try{await this.tx('readwrite',s=>s&&s.delete(k))}catch(e){}}};
+ async del(k){delete this.mem[k];try{await this.tx('readwrite',s=>s&&s.delete(k))}catch(e){}},
+ async hput(k,v){const d=await this.open();if(!d)throw Error('kein Speicher');return this.tx('readwrite',s=>s.put(v,k),'html')},async hget(k){try{return await this.tx('readonly',s=>s&&s.get(k),'html')}catch(e){return null}},async hdel(k){try{await this.tx('readwrite',s=>s&&s.delete(k),'html')}catch(e){}}};
 const P={doc:null,n:0,page:1,task:null,cache:new Map(),z:1,bw:0,bh:0};
 const lib=window.pdfjsLib;if(lib)lib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';
 async function openPdf(id){const m=S.pdfs.find(x=>x.id===id);const buf=m&&await IDB.get(id);if(!buf||!lib){S.pdf='';showEmpty();return}
  try{P.doc?.destroy();P.doc=await lib.getDocument({data:new Uint8Array(buf.slice(0))}).promise}catch(e){showEmpty('Dieses PDF lässt sich nicht öffnen.');return}
- S.pdf=id;P.n=P.doc.numPages;P.page=Math.min(S.pages[id]||1,P.n);P.cache.clear();$('empty').hidden=true;$('cv').hidden=false;save();show()}
+ setKind('pdf');S.pdf=id;P.n=P.doc.numPages;P.page=Math.min(S.pages[id]||1,P.n);P.cache.clear();$('empty').hidden=true;$('cv').hidden=false;save();show()}
 function showEmpty(msg){P.doc=null;setOrient('l');$('cv').hidden=true;$('empty').hidden=false;if(msg)$('empty').querySelector('span').textContent=msg;$('pNum').textContent='– / –'}
 async function render(num){const box=$('pdf'),w=box.clientWidth,h=box.clientHeight,z=num===P.page?P.z:1,key=num+'|'+w+'x'+h+'|'+z;if(P.cache.has(key))return P.cache.get(key);
  const pg=await P.doc.getPage(num),v1=pg.getViewport({scale:1}),sc=Math.min(w/v1.width,h/v1.height),dpr=Math.min(2,window.devicePixelRatio||1);
@@ -395,16 +417,110 @@ box.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();setZoom(P.z*Ma
 new ResizeObserver(()=>{P.cache.clear();show()}).observe($('pdf'));
 async function addFiles(files,b){for(const f of files){if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name))continue;const buf=await f.arrayBuffer();const id='p'+Date.now()+Math.random().toString(36).slice(2,6);
  await IDB.put(id,buf);S.pdfs.push({id,name:f.name.replace(/\.pdf$/i,''),size:buf.byteLength});save();if(files.length===1){closeSheet();openPdf(id);return}}libSheet()}
-function libSheet(){sheet('PDFs',`<div class="row"><label class="file"><button type="button" class="main" tabindex="-1">PDF hinzufügen</button><input type="file" id="lF" accept="application/pdf,.pdf" multiple></label><span class="hint">Die PDFs bleiben auf diesem Gerät gespeichert.</span></div>
+const TABS=t=>`<div class="tabs" role="tablist">${[['pdf','PDFs'],['apps','Apps'],['video','Videos']].map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===t}">${n}</button>`).join('')}</div>`;
+function contentSheet(t){S.tab=t;save();({pdf:libSheet,apps:appSheet,video:vidSheet})[t]()}
+function libSheet(){S.tab='pdf';sheet('Inhalte',TABS('pdf')+`<div class="row"><label class="file"><button type="button" class="main" tabindex="-1">PDF hinzufügen</button><input type="file" id="lF" accept="application/pdf,.pdf" multiple></label><span class="hint">Die PDFs bleiben auf diesem Gerät gespeichert.</span></div>
  <div class="lib">${S.pdfs.slice().reverse().map(x=>`<div class="${x.id===S.pdf?'cur':''}"><span>${esc(x.name)}</span><small class="hint">${(x.size/1048576).toFixed(1).replace('.',',')} MB</small><button data-o="${x.id}" class="main">Öffnen</button><button data-d="${x.id}" aria-label="Löschen">Löschen</button></div>`).join('')||'<p class="hint">Noch keine PDFs.</p>'}</div>`,b=>{
  b.querySelector('#lF').onchange=e=>addFiles([...e.target.files],b);
- b.onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.o){closeSheet();openPdf(x.dataset.o)}
+ b.onclick=e=>{const x=e.target.closest('button');if(!x)return;if(x.dataset.tab){contentSheet(x.dataset.tab);return}if(x.dataset.o){closeSheet();openPdf(x.dataset.o)}
   if(x.dataset.d){const m=S.pdfs.find(p=>p.id===x.dataset.d);ask('PDF löschen?',`„${m.name}“ wird von diesem Gerät gelöscht.`,'Löschen',async()=>{await IDB.del(m.id);S.pdfs.splice(S.pdfs.indexOf(m),1);delete S.pages[m.id];if(S.pdf===m.id){S.pdf='';showEmpty()}save();libSheet()})}}})}
-$('pLib').onclick=libSheet;$('eOpen').onclick=libSheet;
+$('pLib').onclick=()=>contentSheet(S.tab||'pdf');$('eOpen').onclick=libSheet;$('eApp').onclick=()=>contentSheet('apps');$('eVid').onclick=()=>contentSheet('video');
+
+/* ---------- Inhaltsart im großen Bereich ---------- */
+function setKind(k){if(KIND==='video'&&k!=='video')pauseVideo();KIND=k;S.cur.kind=k;$('pdf').hidden=k!=='pdf';$('appv').hidden=k!=='app';$('vidv').hidden=k!=='video';
+ if(k!=='pdf')setOrient('l');appClass();save()}
+
+/* ---------- Apps ---------- */
+const BUILTIN=[
+ {id:'jeopardy',title:'Jeopardy',src:'apps/jeopardy/index.html',color:'#0b1fa0',art:'<svg viewBox="0 0 120 90" aria-hidden="true">'+[0,1,2].map(r=>[0,1,2].map(c=>`<rect x="${c*40+2}" y="${r*30+2}" width="36" height="26" rx="4" fill="#1630c8" stroke="#000" stroke-opacity=".3" stroke-width="2"/><text x="${c*40+20}" y="${r*30+21}" text-anchor="middle" font-family="Arial Narrow,Arial,sans-serif" font-weight="800" font-size="14" fill="#f2c94c">${(r+1)*100}</text>`).join('')).join('')+'</svg>'},
+ {id:'wwm',title:'Wer wird Millionär?',src:'apps/wwm/index.html',color:'#10145a',art:'<svg viewBox="0 0 120 90" aria-hidden="true"><g fill="#0b1044" stroke="#e9c46a" stroke-width="2.5"><path d="M14 10h92l10 12-10 12H14L4 22z"/><path d="M8 50h44l7 9-7 9H8l-7-9z"/><path d="M68 50h44l7 9-7 9H68l-7-9z"/></g><path d="M68 50h44l7 9-7 9H68l-7-9z" fill="#ff9b21" stroke="#e9c46a" stroke-width="2.5"/><text x="60" y="27" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="13" fill="#f4f2ff">?</text><text x="20" y="63" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#e9c46a">A</text><text x="80" y="63" font-family="Arial,sans-serif" font-weight="700" font-size="11" fill="#1b1300">B</text></svg>'}
+];
+const COLORS=['#1d7268','#b3362f','#c77d0a','#2e7d32','#6a3d9a','#1d3557','#c2185b','#37474f'];
+const A=S.apps,frames={};let appEdit=false;
+const secOf=id=>A.sections.some(x=>x.id===A.sec[id])?A.sec[id]:A.sections[0].id;
+const allApps=()=>{const all=[...BUILTIN,...A.custom];const ord=A.order.filter(id=>all.some(a=>a.id===id));all.forEach(a=>{if(!ord.includes(a.id))ord.push(a.id)});A.order=ord;return ord.map(id=>all.find(a=>a.id===id))};
+async function openApp(id){const a=allApps().find(x=>x.id===id);if(!a)return;let f=frames[id];
+ if(!f){f=document.createElement('iframe');f.title=a.title;f.allow='fullscreen; autoplay';f.setAttribute('allowfullscreen','');
+  if(a.src)f.src=a.src;else{const html=await IDB.hget(id);if(!html){ask('App nicht gefunden','Diese App ist auf diesem Gerät nicht mehr gespeichert.','OK',()=>{});return}f.src=URL.createObjectURL(new Blob([html],{type:'text/html'}))}
+  frames[id]=f;$('appv').appendChild(f)}
+ Object.entries(frames).forEach(([k,x])=>x.hidden=k!==id);S.cur.id=id;setKind('app')}
+function stopApp(id){const f=frames[id];if(!f)return;if(f.src.startsWith('blob:'))URL.revokeObjectURL(f.src);f.remove();delete frames[id];
+ if(KIND==='app'&&S.cur.id===id){S.cur.id='';if(S.pdf&&P.doc)setKind('pdf');else{setKind('pdf');showEmpty()}}}
+addEventListener('message',e=>{if(e.data&&e.data.type==='spiele-home'&&Object.values(frames).some(f=>f.contentWindow===e.source))contentSheet('apps')});
+function appTile(a,same){const k=same.indexOf(a);
+ return `<div class="at" role="button" tabindex="0" data-open="${esc(a.id)}" style="--c:${esc(a.color)}" aria-label="${esc(a.title)} öffnen"><span class="art">${a.art||`<b aria-hidden="true">${esc((a.title.trim()[0]||'?').toUpperCase())}</b>`}</span>
+ ${frames[a.id]?`<span class="run">läuft<button data-stop="${esc(a.id)}" aria-label="${esc(a.title)} beenden">✕</button></span>`:''}<span class="nm">${esc(a.title)}</span>
+ ${appEdit?`<span class="ed">${k>0?`<button data-mv="-1" data-id="${esc(a.id)}" aria-label="nach vorn">‹</button>`:''}${k<same.length-1?`<button data-mv="1" data-id="${esc(a.id)}" aria-label="nach hinten">›</button>`:''}<button data-edit="${esc(a.id)}">Ändern</button></span>`:''}</div>`}
+function appSheet(){S.tab='apps';const list=allApps(),n=A.sections.length;
+ sheet('Inhalte',TABS('apps')+`<div class="row"><button id="apEdit" class="${appEdit?'main':''}">${appEdit?'Fertig':'Bearbeiten'}</button>${appEdit?'<button id="apSec">+ Abschnitt</button>':''}</div>`+
+ A.sections.map((x,i)=>{const same=list.filter(a=>secOf(a.id)===x.id);return `<div class="secH"><h3>${esc(x.name)}</h3>${appEdit?`${i>0?`<button data-sm="-1" data-s="${x.id}" aria-label="nach oben">↑</button>`:''}${i<n-1?`<button data-sm="1" data-s="${x.id}" aria-label="nach unten">↓</button>`:''}<button data-sr="${x.id}">Umbenennen</button>${n>1?`<button data-sd="${x.id}" class="warn">Löschen</button>`:''}`:''}</div>
+  <div class="atiles">${same.map(a=>appTile(a,same)).join('')}<button class="at add" data-add="${x.id}"><b aria-hidden="true">+</b>App hinzufügen</button></div>`}).join(''),b=>{
+ b.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.at[data-open]')){e.preventDefault();e.target.click()}});
+ b.onclick=e=>{const t=e.target.closest('button,[data-open]');if(!t)return;const d=t.dataset;
+  if(d.tab){contentSheet(d.tab);return}if(t.id==='apEdit'){appEdit=!appEdit;appSheet();return}if(t.id==='apSec'){secDlg();return}
+  if(d.stop){stopApp(d.stop);appSheet();return}
+  if(d.mv){const same=allApps().filter(a=>secOf(a.id)===secOf(d.id)),k=same.findIndex(a=>a.id===d.id),o=same[k+ +d.mv],i=A.order.indexOf(d.id),j=A.order.indexOf(o.id);[A.order[i],A.order[j]]=[A.order[j],A.order[i]];save();appSheet();return}
+  if(d.edit){appEditDlg(d.edit);return}if(d.add){appAddDlg(d.add);return}
+  if(d.sm){const i=A.sections.findIndex(x=>x.id===d.s),j=i+ +d.sm;[A.sections[i],A.sections[j]]=[A.sections[j],A.sections[i]];save();appSheet();return}
+  if(d.sr){secDlg(d.sr);return}if(d.sd){secDel(d.sd);return}
+  if(d.open){closeSheet();openApp(d.open)}}})}
+const secSel=cur=>`<div class="row"><label style="display:flex;gap:10px;align-items:center;flex:1">Abschnitt <select id="xS" style="flex:1">${A.sections.map(x=>`<option value="${x.id}" ${x.id===cur?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>`;
+const swatches=sel=>`<div class="sw" role="group" aria-label="Farbe">${COLORS.map(c=>`<button type="button" data-c="${c}" style="--c:${c}" aria-label="Farbe ${c}" aria-pressed="${c===sel}"></button>`).join('')}</div>`;
+const bindSw=(b,st)=>{b.querySelector('.sw').onclick=e=>{const x=e.target.closest('[data-c]');if(!x)return;st.color=x.dataset.c;b.querySelectorAll('.sw button').forEach(y=>y.setAttribute('aria-pressed',y===x))}};
+function appAddDlg(sec){const st={color:COLORS[A.custom.length%COLORS.length],html:null};
+ sheet('App hinzufügen',`<div class="row"><label class="file"><button type="button" class="main" tabindex="-1">HTML-Datei wählen</button><input type="file" id="aF" accept=".html,.htm,text/html"></label><span id="aN" class="hint"></span></div>
+ <div class="row"><input type="text" id="aT" maxlength="40" placeholder="Name der Kachel" aria-label="Name der Kachel"></div>${secSel(sec)}${swatches(st.color)}<p class="err" id="aE" aria-live="polite"></p>
+ <div class="row"><button id="aX">Abbrechen</button><button id="aOk" class="main">Hinzufügen</button></div>`,b=>{bindSw(b,st);b.querySelector('#aX').onclick=appSheet;
+ b.querySelector('#aF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await f.text();if(!/<html|<!doctype|<body|<script/i.test(t)){b.querySelector('#aE').textContent='Das sieht nicht nach einer HTML-Datei aus.';return}
+  st.html=t;b.querySelector('#aE').textContent='';b.querySelector('#aN').textContent=f.name;const ti=b.querySelector('#aT');if(!ti.value){const m=t.match(/<title>([^<]{1,60})<\/title>/i);ti.value=(m?m[1]:f.name.replace(/\.html?$/i,'')).trim().slice(0,40)}};
+ b.querySelector('#aOk').onclick=async()=>{const E=b.querySelector('#aE');if(!st.html){E.textContent='Wähle zuerst eine HTML-Datei.';return}const title=b.querySelector('#aT').value.trim();if(!title){E.textContent='Gib der Kachel einen Namen.';return}
+  const id='c'+Date.now();try{await IDB.hput(id,st.html)}catch(e){E.textContent='Speichern ist auf diesem Gerät nicht möglich.';return}A.custom.push({id,title,color:st.color});A.sec[id]=b.querySelector('#xS').value;save();appSheet()}})}
+function appEditDlg(id){const a=A.custom.find(x=>x.id===id);
+ if(!a){const bi=BUILTIN.find(x=>x.id===id);sheet(bi.title,secSel(secOf(id))+`<div class="row"><button id="eX">Abbrechen</button><button id="eOk" class="main">Speichern</button></div>`,b=>{b.querySelector('#eX').onclick=appSheet;b.querySelector('#eOk').onclick=()=>{A.sec[id]=b.querySelector('#xS').value;save();appSheet()}});return}
+ const st={color:a.color};
+ sheet('App ändern',`<div class="row"><input type="text" id="eT" maxlength="40" value="${esc(a.title)}" aria-label="Name der Kachel"></div>${secSel(secOf(id))}${swatches(a.color)}
+ <div class="row"><label class="file"><button type="button" tabindex="-1">Neue Fassung der Datei laden</button><input type="file" id="eF" accept=".html,.htm,text/html"></label><span id="eN" class="hint"></span></div><p class="err" id="eE" aria-live="polite"></p>
+ <div class="row"><button id="eDel" class="warn">Entfernen</button><span style="flex:1"></span><button id="eX">Abbrechen</button><button id="eOk" class="main">Speichern</button></div>`,b=>{bindSw(b,st);b.querySelector('#eX').onclick=appSheet;
+ b.querySelector('#eF').onchange=async e=>{const f=e.target.files[0];if(f){st.html=await f.text();b.querySelector('#eN').textContent=f.name}};
+ b.querySelector('#eOk').onclick=async()=>{a.title=b.querySelector('#eT').value.trim()||a.title;a.color=st.color;A.sec[id]=b.querySelector('#xS').value;if(st.html){try{await IDB.hput(id,st.html)}catch(e){b.querySelector('#eE').textContent='Speichern nicht möglich.';return}stopApp(id)}save();appSheet()};
+ b.querySelector('#eDel').onclick=()=>ask(`„${a.title}“ entfernen?`,'Die Kachel und die gespeicherte Datei werden von diesem Gerät gelöscht.','Entfernen',async()=>{stopApp(id);await IDB.hdel(id);A.custom=A.custom.filter(x=>x.id!==id);A.order=A.order.filter(x=>x!==id);delete A.sec[id];save();appSheet()})})}
+function secDlg(id){const x=A.sections.find(y=>y.id===id);
+ sheet(x?'Abschnitt umbenennen':'Neuer Abschnitt',`<div class="row"><input type="text" id="sN" maxlength="30" placeholder="z. B. Labore" value="${esc(x?x.name:'')}" aria-label="Name des Abschnitts"></div><p class="err" id="sE" aria-live="polite"></p><div class="row"><button id="sX">Abbrechen</button><button id="sOk" class="main">${x?'Speichern':'Anlegen'}</button></div>`,b=>{
+ const ok=()=>{const v=b.querySelector('#sN').value.trim();if(!v){b.querySelector('#sE').textContent='Gib dem Abschnitt einen Namen.';return}if(x)x.name=v;else A.sections.push({id:'s'+Date.now(),name:v});save();appSheet()};
+ b.querySelector('#sX').onclick=appSheet;b.querySelector('#sOk').onclick=ok;b.querySelector('#sN').onkeydown=e=>{if(e.key==='Enter')ok()};b.querySelector('#sN').focus()})}
+function secDel(id){const x=A.sections.find(y=>y.id===id),rest=A.sections.filter(y=>y.id!==id),its=allApps().filter(a=>secOf(a.id)===id);
+ ask(`Abschnitt „${x.name}“ löschen?`,its.length?`${its.length} App${its.length>1?'s wandern':' wandert'} in den Abschnitt „${rest[0].name}“.`:'Der Abschnitt ist leer.','Löschen',()=>{its.forEach(a=>A.sec[a.id]=rest[0].id);A.sections=rest;save();appSheet()})}
+
+/* ---------- Videos: nur der Link wird gespeichert, abgespielt wird online ---------- */
+function parseVid(u){u=String(u||'').trim();let m;
+ if(m=u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i)){const t=u.match(/[?&](?:t|start)=(\d+h)?(\d+m)?(\d+)s?/);let st=0;if(t)st=(parseInt(t[1])||0)*3600+(parseInt(t[2])||0)*60+(parseInt(t[3])||0);return {type:'yt',id:m[1],start:st,host:'YouTube'}}
+ if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/i))return {type:'vimeo',id:m[1],host:'Vimeo'};
+ if(/^https?:\/\/\S+\.(mp4|webm|m4v|mov|m3u8)(\?\S*)?$/i.test(u))return {type:'file',src:u,host:'Videodatei'};
+ return null}
+function playVideo(id){const v=S.videos.find(x=>x.id===id);if(!v)return;const p=parseVid(v.url),box=$('vidv');S.cur.id=id;
+ if(!navigator.onLine)box.innerHTML='<div class="vmsg">Videos brauchen eine Internetverbindung.</div>';
+ else if(p.type==='yt')box.innerHTML=`<iframe title="${esc(v.title)}" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube-nocookie.com/embed/${p.id}?rel=0&playsinline=1&enablejsapi=1${p.start?'&start='+p.start:''}"></iframe>`;
+ else if(p.type==='vimeo')box.innerHTML=`<iframe title="${esc(v.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen src="https://player.vimeo.com/video/${p.id}?dnt=1"></iframe>`;
+ else{box.innerHTML='<video controls playsinline preload="metadata"></video>';const el=box.querySelector('video');el.src=p.src;el.onerror=()=>{box.innerHTML='<div class="vmsg">Das Video lässt sich nicht laden.</div>'}}
+ setKind('video')}
+function pauseVideo(){const b=$('vidv'),f=b.querySelector('iframe'),v=b.querySelector('video');try{if(v)v.pause();if(f&&/youtube/.test(f.src))f.contentWindow.postMessage(JSON.stringify({event:'command',func:'pauseVideo',args:[]}),'*');if(f&&/vimeo/.test(f.src))f.contentWindow.postMessage({method:'pause'},'*')}catch(e){}}
+function vidSheet(){S.tab='video';
+ sheet('Inhalte',TABS('video')+`<div class="row"><input type="text" id="vU" placeholder="Link einfügen (YouTube, Vimeo oder .mp4)" aria-label="Link zum Video" autocomplete="off"></div>
+ <div class="row"><input type="text" id="vT" maxlength="60" placeholder="Titel" aria-label="Titel"><button id="vAdd" class="main">Hinzufügen</button></div><p class="err" id="vE" aria-live="polite"></p>
+ <div class="lib">${S.videos.map((v,i)=>`<div class="${KIND==='video'&&S.cur.id===v.id?'cur':''}"><span>${esc(v.title)}</span><small class="hint">${esc((parseVid(v.url)||{}).host||'')}</small>${i>0?`<button data-up="${v.id}" aria-label="nach oben">↑</button>`:''}<button data-p="${v.id}" class="main">Abspielen</button><button data-d="${v.id}">Löschen</button></div>`).join('')||'<p class="hint">Noch keine Videos. Gespeichert wird nur der Link, abgespielt wird online.</p>'}</div>`,b=>{
+ const U=b.querySelector('#vU'),T=b.querySelector('#vT'),E=b.querySelector('#vE');
+ U.onchange=()=>{const p=parseVid(U.value);E.textContent=U.value.trim()&&!p?'Diesen Link kann ich nicht direkt abspielen. Möglich sind YouTube, Vimeo und Videodateien (.mp4, .webm).':'';
+  if(p&&!T.value&&p.type!=='file'){const o=p.type==='yt'?'https://www.youtube.com/oembed?format=json&url=':'https://vimeo.com/api/oembed.json?url=';fetch(o+encodeURIComponent(U.value.trim())).then(r=>r.json()).then(j=>{if(!T.value&&j.title)T.value=String(j.title).slice(0,60)}).catch(()=>{})}};
+ b.querySelector('#vAdd').onclick=()=>{const p=parseVid(U.value);if(!p){E.textContent=U.value.trim()?'Diesen Link kann ich nicht direkt abspielen. Möglich sind YouTube, Vimeo und Videodateien (.mp4, .webm).':'Füge zuerst einen Link ein.';return}
+  S.videos.unshift({id:'v'+Date.now(),title:T.value.trim()||p.host+'-Video',url:U.value.trim()});save();vidSheet()};
+ b.onclick=e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset;if(d.tab){contentSheet(d.tab);return}
+  if(d.p){closeSheet();playVideo(d.p)}
+  if(d.up){const i=S.videos.findIndex(v=>v.id===d.up);[S.videos[i-1],S.videos[i]]=[S.videos[i],S.videos[i-1]];save();vidSheet()}
+  if(d.d){const v=S.videos.find(y=>y.id===d.d);ask('Video löschen?',`„${v.title}“ wird aus der Liste entfernt.`,'Löschen',()=>{S.videos=S.videos.filter(y=>y.id!==v.id);if(KIND==='video'&&S.cur.id===v.id){$('vidv').innerHTML='';setKind('pdf');if(!P.doc)showEmpty()}save();vidSheet()})}}})}
 
 /* ---------- Ansicht & Menü ---------- */
 let ORI='l';
-function appClass(){$('app').className=`lay-${S.layout} o-${ORI}${S.amp.on?'':' no-amp'}`;layoutGrid();placeList()}
+function appClass(){$('app').className=`lay-${S.layout} o-${ORI} k-${KIND}${S.amp.on?'':' no-amp'}`;layoutGrid();placeList()}
 function layoutGrid(){const L=S.layout,v={form:S.show.form,timer:S.show.timer,amp:S.amp.on,list:S.show.list};let cols='minmax(0,1fr)',rows,areas;
  $('cForm').hidden=!v.form;$('cTimer').hidden=!v.timer;$('cAmpel').hidden=!v.amp;$('cList').hidden=!v.list;
  if(L==='pdf'){rows=['minmax(0,1fr)','auto'];areas=['stage','bar']}
@@ -418,7 +534,7 @@ function layoutGrid(){const L=S.layout,v={form:S.show.form,timer:S.show.timer,am
 function placeList(){const inBar=S.layout==='pdf',c=$('cList');if(inBar&&c.parentNode.id!=='barL')$('barL').appendChild(c);if(!inBar&&c.parentNode.id==='barL')$('app').insertBefore(c,$('bar'));fitList()}
 function setOrient(o){if(o===ORI)return;ORI=o;appClass()}
 function setLayout(l){S.layout=l;appClass();document.querySelectorAll('.vb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));save();setTimeout(()=>{P.cache.clear();show()},50)}
-function layoutSheet(){sheet('Ansicht',`<div class="grid"><button data-l="split" aria-pressed="${S.layout==='split'}">PDF mit Werkzeugen</button><button data-l="pdf" aria-pressed="${S.layout==='pdf'}">Nur PDF</button><button data-l="tools" aria-pressed="${S.layout==='tools'}">Ohne PDF (Timer & Co. groß)</button></div>
+function layoutSheet(){sheet('Ansicht',`<div class="grid"><button data-l="split" aria-pressed="${S.layout==='split'}">Inhalt mit Werkzeugen</button><button data-l="pdf" aria-pressed="${S.layout==='pdf'}">Nur Inhalt</button><button data-l="tools" aria-pressed="${S.layout==='tools'}">Ohne Inhalt (Timer & Co. groß)</button></div>
  <p class="hint">Im geteilten Bild stehen Arbeitsform, Timer und Ampel bei Folien im Querformat oben, bei Arbeitsblättern im Hochformat rechts daneben. Umschalten geht auch mit den drei Knöpfen unten.</p>`,b=>b.onclick=e=>{const x=e.target.closest('[data-l]');if(x){setLayout(x.dataset.l);closeSheet()}})}
 document.addEventListener('click',e=>{const b=e.target.closest('.vb');if(b)setLayout(b.dataset.l)});
 const MI={timer:'<b style="font-size:24px;line-height:56px;color:var(--icon);font-variant-numeric:tabular-nums">05:00</b>',
@@ -437,7 +553,7 @@ $('bMenu').onclick=()=>sheet('Menü',`<div class="row">
 
 /* ---------- Tastatur, Uhr, Bildschirm wach halten ---------- */
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('ov').classList.contains('on')){closeSheet();return}
- if($('ov').classList.contains('on')||e.target.matches('input,textarea,select'))return;
+ if($('ov').classList.contains('on')||e.target.matches('input,textarea,select')||KIND!=='pdf')return;
  if(['ArrowRight','PageDown',' '].includes(e.key)||(e.key==='ArrowDown'&&P.z===1)){e.preventDefault();go(1)}if(['ArrowLeft','PageUp'].includes(e.key)||(e.key==='ArrowUp'&&P.z===1)){e.preventDefault();go(-1)}
  if(e.key==='+'||e.key==='=')setZoom(P.z*1.25);if(e.key==='-')setZoom(P.z/1.25);if(e.key==='0')setZoom(1);});
 let wl=null;const wake=async()=>{try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}};
@@ -451,7 +567,9 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 
 S.amp.mode==='mic'&&(S.amp.lvl=0);
 setLayout(S.layout);renderSnd();renderForm();tick();renderAmpel();renderList();
-if(S.pdf)openPdf(S.pdf);
+if(S.cur.kind==='app'&&S.cur.id){openApp(S.cur.id);if(S.pdf)openPdf(S.pdf).then(()=>{if(S.cur.kind!=='pdf')setKind(S.cur.kind)})}
+else if(S.cur.kind==='video'&&S.videos.some(v=>v.id===S.cur.id)){playVideo(S.cur.id);if(S.pdf)openPdf(S.pdf).then(()=>setKind('video'))}
+else if(S.pdf)openPdf(S.pdf);
 }
 </script>
 </body>

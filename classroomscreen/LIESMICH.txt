@@ -12,7 +12,7 @@ Kostenlos mit GitHub Pages:
    „Public“ lassen, „Create repository“.
 3. Auf „uploading an existing file“ klicken und ALLE Dateien und Ordner
    aus diesem ZIP (entpackt) hineinziehen: index.html, manifest.json,
-   sw.js, die Ordner fonts, icons, lib. „Commit changes“.
+   sw.js, die Ordner apps, fonts, icons, lib. „Commit changes“.
 4. „Settings“ → links „Pages“ → bei „Branch“ „main“ wählen → „Save“.
 5. Nach 1–2 Minuten ist die App erreichbar unter
    https://DEIN-NAME.github.io/unterricht/
@@ -26,6 +26,19 @@ Auf dem iPad installieren
 2. Teilen-Knopf → „Zum Home-Bildschirm“ → „Hinzufügen“.
 3. Die App einmal über das neue Symbol starten, solange das iPad online
    ist. Danach funktioniert sie auch ohne Internet.
+
+Inhalte (Knopf „Inhalte“ unten)
+-------------------------------
+- PDFs: werden auf dem iPad gespeichert, laufen offline.
+- Apps: Jeopardy und Wer wird Millionär sind eingebaut. Eigene HTML-Apps
+  (z. B. Physiklabore) über „App hinzufügen“; sie werden auf dem iPad
+  gespeichert. Abschnitte wie „Labore“ unter „Bearbeiten“.
+  Eine geöffnete App läuft weiter, wenn du zum PDF wechselst
+  („läuft“ auf der Kachel, ✕ beendet sie).
+- Videos: Link einfügen (YouTube, Vimeo oder direkter Link auf eine
+  .mp4/.webm-Datei). Gespeichert wird nur der Link, abgespielt wird
+  online. YouTube läuft über youtube-nocookie.com. Manche Videos erlauben
+  das Einbetten nicht; die zeigen dann eine Meldung von YouTube.
 
 Wichtig
 -------
