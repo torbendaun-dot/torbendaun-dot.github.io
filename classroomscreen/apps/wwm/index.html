@@ -1,1 +1,496 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Wer wird Millionär – Unterricht</title>
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(../../fonts/barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(../../fonts/barlow-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(../../fonts/barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(../../fonts/barlow-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:500;font-display:swap;src:url(../../fonts/barlow-condensed-500.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../../fonts/barlow-condensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../../fonts/barlow-condensed-700.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(../../fonts/barlow-condensed-800.woff2) format("woff2")}
+.home{padding:6px 10px}
+/* VOICE: Fernsehstudio am Abend – feierlich, spannend, auf dem Beamer und iPad gut lesbar
+   IDEA: das Studio-Pult der Quizshow: Fragebalken, vier Antwort-Sechsecke über einer Lichtlinie
+   PICTURE: das Spielfeld selbst; darüber eine Bühne, auf der Joker-Ergebnisse erscheinen
+   COLOUR and TYPE: Nachtblau-Violett, Gold als Rahmen, Orange = eingeloggt, Grün/Rot = Auflösung; Barlow Condensed
+   LAYOUT: genau ein Bildschirm, kein Scrollen; Größen hängen an --u (min aus Breite und Höhe); Hochformat stapelt */
+:root{color-scheme:dark;--bg:#07082a;--ink:#f4f2ff;--muted:#a9b0e6;--gold:#e9c46a;--gold2:#a7832a;--box:#0b1044;--box2:#1c2a86;--sel:#ff9b21;--ok:#2fbf5b;--bad:#d93a3a;--u:min(1vw,1.7vh)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;color:var(--ink);font:17px/1.4 Barlow,system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ background:radial-gradient(ellipse 80% 60% at 40% 35%,#26307e 0%,#10145a 40%,var(--bg) 80%),var(--bg)}
+textarea,input{-webkit-user-select:text;user-select:text}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid #4b56b8;background:#1a2272;padding:6px 16px;font-weight:600}
+button:hover:not(:disabled){background:#27319a}
+button:disabled{opacity:.35;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:calc(var(--u)*1) calc(var(--u)*2.4)}
+.top h1{margin:0 auto 0 0;font:700 max(20px,calc(var(--u)*2.6))/1.05 "Barlow Condensed",sans-serif;color:var(--gold)}
+.top small{font:400 max(13px,calc(var(--u)*1.3)) Barlow,sans-serif;color:var(--muted);margin-left:.6em}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,22vw,360px);gap:calc(var(--u)*2.2);padding:0 calc(var(--u)*2.4) calc(var(--u)*1.6);min-height:0}
+.stage{display:flex;flex-direction:column;gap:calc(var(--u)*1.3);min-height:0}
+.panel{flex:1 1 0;min-height:0;display:flex;align-items:stretch;justify-content:center;gap:calc(var(--u)*2);overflow:hidden}
+.halo{height:100%;max-height:300px;aspect-ratio:1;align-self:center}
+.halo svg{width:100%;height:100%}
+.res{flex:0 1 420px;display:flex;flex-direction:column;border:2px solid var(--gold2);border-radius:14px;background:rgba(5,7,40,.7);padding:calc(var(--u)*1) calc(var(--u)*1.4);min-height:0}
+.res h3{margin:0 0 4px;font:600 max(15px,calc(var(--u)*1.6)) "Barlow Condensed",sans-serif;color:var(--gold)}
+.res p{margin:auto 0;font:500 max(17px,calc(var(--u)*2.1))/1.3 Barlow,sans-serif}
+.res .bars{flex:1;min-height:40px}
+.meta{margin:0;text-align:center;font:600 max(15px,calc(var(--u)*1.6)) "Barlow Condensed",sans-serif;color:var(--muted)}
+.meta b{color:var(--gold)}
+.row{position:relative}
+.row::before{content:"";position:absolute;left:-3vw;right:-3vw;top:50%;height:2px;background:linear-gradient(90deg,transparent,var(--gold2) 12%,var(--gold2) 88%,transparent)}
+.hex{--c:var(--box);position:relative;clip-path:polygon(3.2% 0,96.8% 0,100% 50%,96.8% 100%,3.2% 100%,0 50%);background:linear-gradient(var(--gold),var(--gold2));padding:3px}
+.hex>div{clip-path:inherit;background:linear-gradient(180deg,var(--box2),var(--c) 55%,var(--box2));display:flex;align-items:center;padding:.4em 5%;height:100%}
+.q .hex{clip-path:polygon(2% 0,98% 0,100% 50%,98% 100%,2% 100%,0 50%)}
+.q .hex>div{justify-content:center;text-align:center;min-height:calc(var(--u)*11);font:600 max(19px,calc(var(--u)*2.7))/1.2 Barlow,sans-serif;text-wrap:balance}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*1.2) calc(var(--u)*3.5)}
+.ans{border:0;padding:0;background:none;min-height:0;border-radius:0;text-align:left;width:100%}
+.ans:hover:not(:disabled){background:none}
+.ans .hex>div{min-height:max(54px,calc(var(--u)*6.8));font:500 max(16px,calc(var(--u)*2.1))/1.2 Barlow,sans-serif;gap:.5em}
+.ans .l{color:var(--sel);font-family:"Barlow Condensed",sans-serif;font-weight:700}
+@media(hover:hover){.ans:not(:disabled):hover .hex>div{--c:#253399}}
+.ans.sel .hex>div{background:linear-gradient(180deg,#ffc56b,var(--sel) 50%,#c96a00);color:#1b0d00}
+.ans.sel .l,.ans.ok .l,.ans.bad .l{color:#fff}
+.ans.ok .hex>div{background:linear-gradient(180deg,#7be597,var(--ok) 50%,#147a35);color:#fff;animation:blink .45s 4 alternate}
+.ans.bad .hex>div{background:linear-gradient(180deg,#f0807a,var(--bad) 50%,#8a1717);color:#fff}
+.ans.gone .hex>div>*{visibility:hidden}
+.ans:disabled{cursor:default}
+@keyframes blink{to{filter:brightness(1.35)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ctrl button{min-height:max(44px,calc(var(--u)*4.4));font-size:max(17px,calc(var(--u)*1.7))}
+.ctrl .main{background:var(--gold);color:#1b1300;border-color:var(--gold);padding:6px 28px}
+.ctrl .main:hover:not(:disabled){background:#f6d88a}
+.hint{text-align:center;color:var(--muted);font-size:13px;margin:0}
+@media(pointer:coarse){.hint{display:none}}
+aside{display:flex;flex-direction:column;gap:calc(var(--u)*1);min-height:0}
+.jokers{display:grid;grid-template-columns:repeat(var(--jn,4),minmax(0,1fr));gap:8px}
+.jk{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted)}
+.joker{width:100%;max-width:88px;aspect-ratio:3/2;min-height:44px;border-radius:50%;border:3px solid var(--gold);background:radial-gradient(#2e3ab0,#121866);font:700 max(15px,calc(var(--u)*1.7)) "Barlow Condensed",sans-serif;display:grid;place-items:center;position:relative;padding:0}
+.joker svg{width:60%;height:60%}
+.joker.used{opacity:.4}
+.joker.used::after{content:"";position:absolute;inset:44% -4px;background:var(--bad);transform:rotate(-28deg);border-radius:2px}
+.ladder{flex:1;min-height:0;list-style:none;margin:0;padding:6px 8px;border:2px solid var(--gold2);border-radius:14px;background:rgba(5,7,40,.6);display:flex;flex-direction:column-reverse;font:600 min(2.5vh,1.45vw)/1 "Barlow Condensed",sans-serif}
+.ladder li{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px;border-radius:6px;color:var(--sel);min-height:0}
+.ladder li span:first-child{color:var(--muted);min-width:2.2ch}
+.ladder li.safe{color:#fff}
+.ladder li.done{color:#7d86c9}
+.ladder li.now{background:var(--sel);color:#1b0d00}.ladder li.now span{color:#1b0d00}
+.amt{white-space:nowrap}
+.bars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-items:end;height:var(--h,100%)}
+.bar{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;min-height:0;font:700 max(14px,calc(var(--u)*1.5)) "Barlow Condensed",sans-serif}
+.bar i{display:block;width:70%;background:linear-gradient(#ffe39a,var(--gold) 40%,var(--gold2));border-radius:4px 4px 0 0;min-height:2px;transition:height .9s ease}
+.bar b{color:var(--sel)}
+/* Dialoge */
+.ov{position:fixed;inset:0;background:rgba(2,3,20,.84);display:none;place-items:center;z-index:10;padding:16px}
+.ov.on{display:grid}
+.card{background:#0f1452;border:2px solid var(--gold2);border-radius:18px;padding:clamp(16px,2.6vw,30px);width:min(940px,100%);max-height:calc(100dvh - 32px);overflow:auto;-webkit-overflow-scrolling:touch}
+.card h2{margin:0 0 8px;font:700 clamp(24px,2.4vw,36px)/1.05 "Barlow Condensed",sans-serif;color:var(--gold)}
+.card h4{margin:16px 0 4px;font:600 19px "Barlow Condensed",sans-serif;color:var(--gold)}
+.card p{margin:6px 0}
+textarea{width:100%;height:min(30vh,240px);background:#070a33;border:1px solid #4b56b8;border-radius:10px;padding:12px;font:15px/1.5 ui-monospace,Consolas,monospace;resize:vertical}
+input[type=text]{min-height:44px;background:#070a33;border:1px solid #4b56b8;border-radius:10px;padding:6px 10px;font-size:16px;width:100%}
+code{background:#070a33;padding:2px 6px;border-radius:5px;overflow-wrap:anywhere;font-size:15px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;margin:8px 0}
+.opts label{display:flex;gap:8px;align-items:center;min-height:44px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--gold)}
+select{min-height:44px;background:#1a2272;border:1px solid #4b56b8;border-radius:10px;padding:6px 10px;font-size:16px}
+.file{display:inline-flex;align-items:center;gap:8px;border:1px dashed var(--gold2);border-radius:10px;padding:8px 14px;min-height:44px;cursor:pointer;position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.status{min-height:1.5em;color:var(--muted)}
+.status.err{color:#ffb4ae}
+.pp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 150px;gap:8px;margin-top:6px}
+.pp .h{font-size:13px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:14px}
+.btns .main{background:var(--gold);color:#1b1300;border-color:var(--gold)}
+details{color:var(--muted)}summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.vote{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+.vote div{text-align:center;border:1px solid #4b56b8;border-radius:12px;padding:10px}
+.vote div.off{opacity:.3}
+.vote strong{display:block;font:700 26px "Barlow Condensed",sans-serif;color:var(--sel)}
+.vote output{display:block;font:700 44px/1.1 "Barlow Condensed",sans-serif}
+.vote .pm{display:flex;gap:8px;justify-content:center}.vote .pm button{min-width:56px;min-height:52px;font-size:26px;padding:0}
+.people{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.person{min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px solid var(--gold2);border-radius:16px;background:radial-gradient(#25309a,#111762)}
+.person svg{width:48px;height:48px}
+.person b{font:700 22px "Barlow Condensed",sans-serif;color:var(--gold)}
+.person span{font-weight:400;color:var(--muted);font-size:15px}
+.call{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;margin:16px 0}
+.ring{width:150px;height:150px}
+.ring circle{fill:none;stroke-width:10}
+.ring text{font:700 46px "Barlow Condensed",sans-serif;fill:var(--ink)}
+.bubble{background:#f4f2ff;color:#141a5c;border-radius:18px;padding:18px 22px;font:600 24px/1.3 Barlow,sans-serif;min-height:90px;position:relative}
+.bubble.wait{background:#1a2272;color:var(--muted);font-weight:400}
+.big{text-align:center}
+.big .sum{font:700 clamp(48px,8vw,110px)/1 "Barlow Condensed",sans-serif;color:var(--gold);margin:16px 0}
+@media(orientation:portrait) and (min-width:601px){
+ :root{--u:min(1.3vw,1.1vh)}
+ .wrap{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 34vh}
+ aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:12px 20px}
+ .jokers{grid-column:1}.ladder{grid-column:2;grid-row:1/3;font-size:1.9vh}
+ .side-note{grid-column:1;align-self:end}
+}
+@media(max-width:600px){
+ body{height:auto;min-height:100dvh;overflow:auto;display:block}
+ :root{--u:2.4vw}
+ .wrap{grid-template-columns:minmax(0,1fr)}.panel{min-height:120px}.halo{max-height:120px}
+ .answers{grid-template-columns:1fr}.row::before{display:none}
+ .ladder{font-size:16px}.ladder li{padding:3px 10px}
+ .vote,.people{grid-template-columns:repeat(2,minmax(0,1fr))}.pp{grid-template-columns:1fr}.call{grid-template-columns:1fr;justify-items:center}
+}
+.side-note{font-size:12px;color:var(--muted);margin:0;text-align:center}
+@media(prefers-reduced-motion:reduce){.ans.ok .hex>div{animation:none}.bar i,.ring circle{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button id="bHome" class="home" hidden aria-label="Zur Übersicht" title="Zur Übersicht"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" fill="currentColor"/></svg></button>
+  <h1>Wer wird Millionär?<small id="setName"></small></h1>
+  <button id="bQ">Fragen &amp; Einstellungen</button>
+  <button id="bNew">Neues Spiel</button>
+  <button id="bFs">Vollbild</button>
+</header>
 
+<main class="wrap">
+  <section class="stage">
+    <div class="panel" id="panel"></div>
+    <p class="meta" id="meta"></p>
+    <div class="row q"><div class="hex"><div id="qText"></div></div></div>
+    <div class="answers" id="answers"></div>
+    <div class="ctrl" id="ctrl"></div>
+    <p class="hint">Tasten: A–D wählen · Enter einloggen / auflösen / weiter · F Vollbild</p>
+  </section>
+  <aside>
+    <div class="jokers" id="jokers"></div>
+    <ol class="ladder" id="ladder"></ol>
+  </aside>
+</main>
+
+<div class="ov" id="ovQ" role="dialog" aria-modal="true" aria-labelledby="hQ">
+  <div class="card">
+    <h2 id="hQ">Fragen &amp; Einstellungen</h2>
+    <p>Eine Frage pro Zeile, getrennt durch Semikolon oder Tabulator (aus Excel kopiert):<br>
+      <code>Frage;Antwort A;Antwort B;Antwort C;Antwort D;Richtig;Stufe</code><br>
+      „Richtig“: A–D. „Stufe“: 1 = leicht, 2 = mittel, 3 = schwer (auch feinere Skalen wie 1–5 gehen). Ohne Stufe zählt die Frage als mittel. Zeilen mit # werden ignoriert.</p>
+    <div class="opts">
+      <label class="file">Datei wählen (.csv, .txt, .json)<input type="file" id="file" accept=".csv,.txt,.tsv,.json,text/plain"></label>
+      <label style="flex:1 1 240px">Titel <input type="text" id="title" placeholder="z. B. Photosynthese 7b"></label>
+    </div>
+    <textarea id="src" spellcheck="false" aria-label="Fragenliste"></textarea>
+    <p class="status" id="status"></p>
+    <div class="opts">
+      <label><input type="checkbox" id="oDiff" checked> Schwierigkeit steigt im Spiel</label>
+      <label><input type="checkbox" id="shQ" checked> Zufällige Auswahl</label>
+      <label><input type="checkbox" id="shA"> Antworten mischen</label>
+      <label>Gewinnleiter <select id="unit"><option value="eur">Euro</option><option value="pts">Punkte</option></select></label>
+    </div>
+    <h4>Joker im Spiel</h4>
+    <div class="opts" id="jOpts"></div>
+    <h4>Telefonjoker – drei Personen</h4>
+    <div class="pp" id="pp"></div>
+    <details><summary>Tipps zum Erstellen in Excel</summary>
+      <p>Sieben Spalten anlegen (Frage, A, B, C, D, Richtig, Stufe), Zeilen markieren, kopieren und hier einfügen. Oder „Speichern unter → CSV“ und die Datei oben wählen. Je mehr Fragen pro Stufe, desto abwechslungsreicher die Spiele: Pro Spiel werden bis zu 15 Fragen ausgewählt, von leicht nach schwer.</p></details>
+    <div class="btns">
+      <button id="bEx">Beispiel laden</button>
+      <button id="bCopy">Vorlage kopieren</button>
+      <button id="bCancel">Abbrechen</button>
+      <button class="main" id="bApply">Übernehmen &amp; neues Spiel</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="ovA" role="dialog" aria-modal="true" aria-labelledby="hA">
+  <div class="card">
+    <h2 id="hA">Klassenjoker</h2>
+    <p>Die Klasse stimmt per Handzeichen ab – trage die Stimmen ein.</p>
+    <div class="vote" id="vote"></div>
+    <div class="btns"><button id="bAcancel">Abbrechen</button><button class="main" id="bShow">Ergebnis zeigen</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovP" role="dialog" aria-modal="true" aria-labelledby="hP">
+  <div class="card">
+    <h2 id="hP">Telefonjoker</h2>
+    <div id="phoneBody"></div>
+    <div class="btns"><button class="main" id="bHang">Abbrechen</button></div>
+  </div>
+</div>
+
+<div class="ov" id="ovEnd" role="dialog" aria-modal="true">
+  <div class="card big"><h2 id="endT"></h2><p id="endP"></p><div class="sum" id="endSum"></div>
+    <div class="btns" style="justify-content:center"><button id="bEndClose">Spielfeld ansehen</button><button class="main" id="bEndNew">Neues Spiel</button></div></div>
+</div>
+
+<script>
+{
+const EUR=[50,100,200,300,500,1000,2000,4000,8000,16000,32000,64000,125000,500000,1000000];
+const EXAMPLE=`# Beispielfragen – Frage;A;B;C;D;Richtig;Stufe (1 leicht – 3 schwer)
+Wie viele Beine hat eine Spinne?;6;8;10;12;B;1
+Wie viele Minuten hat eine Stunde?;60;100;30;90;A;1
+Was ist die Hauptstadt von Österreich?;Graz;Salzburg;Linz;Wien;D;1
+Welche Farbe entsteht aus Blau und Gelb?;Lila;Orange;Grün;Braun;C;1
+Wie viele Bundesländer hat Deutschland?;14;15;16;17;C;1
+Was ist 7 · 8?;54;56;64;48;B;1
+Welcher Planet ist der Sonne am nächsten?;Venus;Mars;Merkur;Erde;C;2
+Welches Gas nehmen Pflanzen bei der Photosynthese auf?;Sauerstoff;Stickstoff;Kohlenstoffdioxid;Helium;C;2
+In welchem Jahr fiel die Berliner Mauer?;1987;1991;1989;1990;C;2
+Welche Einheit hat die elektrische Spannung?;Ampere;Volt;Ohm;Watt;B;2
+Wie nennt man ein Vieleck mit acht Ecken?;Hexagon;Heptagon;Oktagon;Pentagon;C;2
+Wer schrieb „Die Leiden des jungen Werthers“?;Schiller;Goethe;Lessing;Heine;B;2
+Welches chemische Symbol hat Gold?;Go;Gd;Au;Ag;C;3
+Wie viele Knochen hat ein erwachsener Mensch ungefähr?;106;206;306;156;B;3
+Welcher Komponist wurde in Bonn geboren?;Mozart;Bach;Beethoven;Brahms;C;3
+Wie heißt das Kraftwerk der Zelle?;Ribosom;Zellkern;Mitochondrium;Vakuole;C;3
+In welchem Jahr begann der Dreißigjährige Krieg?;1517;1618;1648;1789;B;3
+Was ist die Quadratwurzel aus 169?;12;13;14;17;B;3`;
+const JOK=[{k:'fifty',t:'50:50',name:'50:50-Joker'},{k:'klasse',t:'Klasse',name:'Klassenjoker (echte Abstimmung)'},{k:'publikum',t:'Publikum',name:'Publikumsjoker (fiktiv)'},{k:'telefon',t:'Telefon',name:'Telefonjoker'}];
+const ICON={fifty:'50:50',
+ klasse:'<svg viewBox="0 0 48 32"><g fill="#e9c46a"><circle cx="10" cy="11" r="5"/><path d="M1 30c1-7 4-11 9-11s8 4 9 11z"/><circle cx="38" cy="11" r="5"/><path d="M29 30c1-7 4-11 9-11s8 4 9 11z"/><circle cx="24" cy="8" r="6"/><path d="M13 31c1-8 5-13 11-13s10 5 11 13z"/></g></svg>',
+ publikum:'<svg viewBox="0 0 44 30"><g fill="#e9c46a"><rect x="3" y="16" width="7" height="12"/><rect x="13" y="6" width="7" height="22"/><rect x="23" y="12" width="7" height="16"/><rect x="33" y="20" width="7" height="8"/></g></svg>',
+ telefon:'<svg viewBox="0 0 32 32"><path fill="#e9c46a" d="M9 3l4 6-3 3c1.5 3.5 4.5 6.5 8 8l3-3 6 4-2 5c-1 1-3 1-5 0C12 23 6 16 4 9c-1-2-1-4 0-5z"/></svg>'};
+const PERSON='<svg viewBox="0 0 48 48"><circle cx="24" cy="16" r="9" fill="#e9c46a"/><path d="M6 44c2-10 9-15 18-15s16 5 18 15z" fill="#e9c46a"/></svg>';
+const REL={hoch:{b:.97,s:.45,t:'hoch'},mittel:{b:.88,s:.55,t:'mittel'},niedrig:{b:.72,s:.5,t:'niedrig'}};
+const DEFPEOPLE=[{n:'Frau Dr. Weber',d:'Lehrerin, weiß fast alles',r:'hoch'},{n:'Opa Karl',d:'Rätselfan mit Lebenserfahrung',r:'mittel'},{n:'Kumpel Timo',d:'immer optimistisch',r:'niedrig'}];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const L='ABCD';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rnd=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+let cfg=(()=>{let c=null;try{c=JSON.parse(store.get('wwm.cfg2'))}catch(e){}
+  return Object.assign({src:EXAMPLE,title:'',diff:true,shQ:true,shA:false,unit:'eur',jok:{fifty:true,klasse:true,publikum:true,telefon:true},people:DEFPEOPLE},c||{})})();
+let G=null,votes=[0,0,0,0],callTimer=null;
+
+function parse(text){
+  const out=[],err=[];const t=text.trim();
+  const lvl=v=>{v=String(v??'').trim().toLowerCase();if(!v)return null;
+    const w={leicht:1,einfach:1,mittel:2,schwer:3};if(w[v])return w[v];const n=parseFloat(v.replace(',','.'));return isFinite(n)?n:NaN};
+  if(t.startsWith('[')){
+    try{JSON.parse(t).forEach((o,i)=>{const a=o.antworten||o.answers;const q=o.frage||o.question;
+      if(!q||!Array.isArray(a)||a.length!==4){err.push(`Eintrag ${i+1}: Frage oder 4 Antworten fehlen`);return}
+      const c=corr(String(o.richtig??o.correct??''),a.map(String));const s=lvl(o.stufe??o.level);
+      if(c<0)err.push(`Eintrag ${i+1}: richtige Antwort unklar`);else out.push({q:String(q),a:a.map(String),c,s:isNaN(s)?null:s})})}
+    catch(e){err.push('JSON konnte nicht gelesen werden')}
+    return{out,err};
+  }
+  text.split(/\r?\n/).forEach((line,i)=>{
+    const s=line.trim();if(!s||s.startsWith('#'))return;
+    const sep=s.includes('\t')?'\t':s.includes(';')?';':s.includes('|')?'|':',';
+    let p=s.split(sep).map(x=>x.trim().replace(/^"(.*)"$/,'$1').replace(/""/g,'"'));
+    while(p.length>6&&p[p.length-1]==='')p.pop();
+    if(p.length!==6&&p.length!==7){err.push(`Zeile ${i+1}: ${p.length} statt 6–7 Felder`);return}
+    const c=corr(p[5],p.slice(1,5));
+    if(c<0){if(!out.length&&/frage|question/i.test(p[0]))return;err.push(`Zeile ${i+1}: „Richtig“ muss A–D sein`);return}
+    const st=lvl(p[6]);if(Number.isNaN(st)){err.push(`Zeile ${i+1}: Stufe ist keine Zahl`);return}
+    out.push({q:p[0],a:p.slice(1,5),c,s:st});
+  });
+  return{out,err};
+}
+function corr(r,a){r=r.trim();const u=r.toUpperCase();
+  if(u.length===1&&L.includes(u))return L.indexOf(u);
+  if(/^[1-4]$/.test(r))return +r-1;
+  return a.findIndex(x=>x.trim().toLowerCase()===r.toLowerCase());}
+
+/* Auswahl: pro Spielstufe die Frage, deren Schwierigkeit am besten zum Fortschritt passt */
+function selectQs(bank){
+  const has=bank.some(q=>q.s!=null);
+  const vals=bank.map(q=>q.s).filter(v=>v!=null);
+  const mn=has?Math.min(...vals):0,mx=has?Math.max(...vals):0;
+  const mid=has?(vals.includes(2)&&mn<=2&&mx>=2?2:(mn+mx)/2):0;
+  bank=bank.map(q=>({...q,s0:q.s==null?mid:q.s,dq:mx>mn?((q.s==null?mid:q.s)-mn)/(mx-mn):null}));
+  let pool=cfg.shQ?shuffle(bank):bank.slice();
+  const n=Math.min(15,pool.length);
+  if(!cfg.diff||!has||mx===mn)return{qs:pool.slice(0,n),graded:has&&mx>mn};
+  const chosen=[];
+  for(let i=0;i<n;i++){const target=mn+(n>1?i/(n-1):0)*(mx-mn);let best=-1,bd=1e9;
+    pool.forEach((q,k)=>{const d=Math.abs(q.s0-target);if(d<bd-1e-9){bd=d;best=k}});
+    chosen.push(pool.splice(best,1)[0]);}
+  chosen.sort((a,b)=>a.s0-b.s0);
+  return{qs:chosen,graded:true};
+}
+function ladderFor(n){
+  const amts=n>=15?EUR:Array.from({length:n},(_,i)=>EUR[n===1?14:Math.round(i*14/(n-1))]);
+  const safe=n>=6?[Math.ceil(n/3)-1,Math.ceil(2*n/3)-1]:[];
+  return amts.map((v,i)=>({v,safe:safe.includes(i)}));
+}
+const fmt=i=>cfg.unit==='pts'?`${i+1} ${i===0?'Punkt':'Punkte'}`:G.ladder[i].v.toLocaleString('de-DE')+' €';
+const fmtAmt=i=>i<0?(cfg.unit==='pts'?'0 Punkte':'0 €'):fmt(i);
+/* Schwierigkeit 0..1: Stufe der Frage (falls vorhanden) und Fortschritt im Spiel */
+function diffNow(){const q=G.qs[G.lvl];const p=G.qs.length>1?G.lvl/(G.qs.length-1):0;return q.dq==null?p:.65*q.dq+.35*p}
+const diffLabel=q=>{if(q.s==null||!G.graded)return'';const t={1:'leicht',2:'mittel',3:'schwer'};return ' · '+(t[q.s]&&G.scale3?t[q.s]:'Stufe '+q.s)};
+
+function newGame(){
+  let bank=parse(cfg.src).out;if(!bank.length)bank=parse(EXAMPLE).out;
+  const sel=selectQs(bank);
+  const qs=sel.qs.map(q=>{if(!cfg.shA)return q;const o=shuffle([0,1,2,3]);return{...q,a:o.map(k=>q.a[k]),c:o.indexOf(q.c)}});
+  const vals=bank.map(q=>q.s).filter(v=>v!=null);
+  G={qs,ladder:ladderFor(qs.length),lvl:0,sel:-1,phase:'ask',gone:[],used:{},res:[],graded:sel.graded,scale3:vals.every(v=>[1,2,3].includes(v))};
+  $('setName').textContent=(cfg.title||(cfg.src===EXAMPLE?'Beispielfragen':'Eigene Fragen'))+` · ${qs.length} Fragen`;
+  close('ovEnd');render();
+}
+
+function render(){
+  const q=G.qs[G.lvl];
+  $('meta').innerHTML=`Frage <b>${G.lvl+1}</b> von ${G.qs.length} · um <b>${esc(fmt(G.lvl))}</b>${esc(diffLabel(q))}`;
+  $('qText').textContent=q.q;
+  const rev=G.phase==='revealed'||G.phase==='over';
+  $('answers').innerHTML=q.a.map((t,i)=>{
+    let c='';if(G.gone.includes(i))c='gone';if(i===G.sel)c='sel';
+    if(rev&&i===q.c)c='ok';else if(rev&&i===G.sel)c='bad';
+    const dis=G.phase!=='ask'||G.gone.includes(i);
+    return `<div class="row"><button class="ans ${c}" data-i="${i}" ${dis?'disabled':''} aria-label="Antwort ${L[i]}"><div class="hex"><div><span class="l">${L[i]}:</span><span>${esc(t)}</span></div></div></button></div>`}).join('');
+  $('ladder').innerHTML=G.ladder.map((s,i)=>`<li class="${s.safe?'safe ':''}${i<G.lvl?'done ':''}${i===G.lvl&&G.phase!=='over'?'now':''}"><span>${i+1}</span><span class="amt">${esc(fmt(i))}</span></li>`).join('');
+  const last=G.lvl===G.qs.length-1,right=G.sel===q.c;
+  $('ctrl').innerHTML={ask:`<button class="main" id="cLock" ${G.sel<0?'disabled':''}>Einloggen</button><button id="cStop" ${G.lvl===0?'disabled':''}>Aussteigen</button>`,
+    locked:`<button class="main" id="cReveal">Auflösen</button><button id="cUndo">Zurück</button>`,
+    revealed:right?`<button class="main" id="cNext">${last?'Gewinn anzeigen':'Nächste Frage'}</button>`:`<button class="main" id="cEnd">Ergebnis</button>`,
+    over:`<button class="main" id="cNew">Neues Spiel</button>`}[G.phase];
+  const act=JOK.filter(j=>cfg.jok[j.k]);
+  $('jokers').style.setProperty('--jn',act.length||1);
+  $('jokers').innerHTML=act.map(j=>`<div class="jk"><button class="joker ${G.used[j.k]?'used':''}" data-j="${j.k}" title="${j.name}" aria-label="${j.name}" ${G.used[j.k]||G.phase!=='ask'?'disabled':''}>${ICON[j.k]}</button>${j.t}</div>`).join('');
+  renderPanel();
+}
+function renderPanel(){
+  const p=$('panel');
+  if(!G.res.length){p.innerHTML=`<div class="halo" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><radialGradient id="g" cx=".5" cy=".4"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#e9c46a"/><stop offset="1" stop-color="#7a5a12"/></radialGradient></defs><g fill="none" stroke="#e9c46a" stroke-opacity=".35"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="80"/><circle cx="100" cy="100" r="64" stroke-opacity=".6"/></g><g stroke="#e9c46a" stroke-opacity=".3" stroke-width="2">${Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return `<line x1="${(100+50*Math.cos(a)).toFixed(1)}" y1="${(100+50*Math.sin(a)).toFixed(1)}" x2="${(100+62*Math.cos(a)).toFixed(1)}" y2="${(100+62*Math.sin(a)).toFixed(1)}"/>`}).join('')}</g><circle cx="100" cy="100" r="44" fill="url(#g)"/><text x="100" y="111" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="32" fill="#2a1d00">?</text></svg></div>`;return}
+  p.innerHTML=G.res.map((r,i)=>r.type==='bars'?`<div class="res"><h3>${esc(r.title)}</h3><div class="bars" id="rb${i}"></div></div>`:`<div class="res"><h3>Telefonjoker · ${esc(r.name)}</h3><p>„${esc(r.text)}“</p></div>`).join('');
+  G.res.forEach((r,i)=>{if(r.type==='bars')drawBars($('rb'+i),r.v,r.anim);r.anim=false});
+}
+function drawBars(el,v,anim=true){const sum=v.reduce((a,b)=>a+b,0)||1;
+  el.innerHTML=v.map((n,i)=>`<div class="bar"><span>${Math.round(n/sum*100)} %</span><i style="height:${anim?0:Math.max(1,n/sum*72)}%"></i><b>${L[i]}</b></div>`).join('');
+  if(anim)requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('i').forEach((b,i)=>b.style.height=Math.max(1,v[i]/sum*72)+'%')));}
+
+function pick(i){if(G.phase!=='ask'||G.gone.includes(i))return;G.sel=G.sel===i?-1:i;render()}
+function step(){
+  if(G.phase==='ask'&&G.sel>=0)G.phase='locked';
+  else if(G.phase==='locked')G.phase='revealed';
+  else if(G.phase==='revealed'){
+    if(G.sel===G.qs[G.lvl].c){if(G.lvl===G.qs.length-1){end('win');return}G.lvl++;G.sel=-1;G.gone=[];G.res=[];G.phase='ask'}
+    else{end('lose');return}
+  }else return;
+  render();
+}
+function end(kind){
+  let won,t,p;const q=G.qs[G.lvl];
+  if(kind==='win'){won=G.lvl;t='Gewonnen!';p='Alle Fragen richtig beantwortet – herzlichen Glückwunsch!'}
+  else if(kind==='stop'){won=G.lvl-1;t='Ausgestiegen';p=`Klug entschieden! Richtig wäre gewesen: ${L[q.c]}: ${q.a[q.c]}`;G.sel=-1}
+  else{won=-1;for(let i=0;i<G.lvl;i++)if(G.ladder[i].safe)won=i;t='Leider falsch';p=`Richtig wäre ${L[q.c]}: ${q.a[q.c]}`}
+  $('endT').textContent=t;$('endP').textContent=p;$('endSum').textContent=fmtAmt(won);
+  G.phase='over';
+  render();if(kind==='stop'){document.querySelectorAll('.ans')[q.c].classList.add('ok')}open('ovEnd');
+}
+
+/* Joker */
+const visible=()=>[0,1,2,3].filter(i=>!G.gone.includes(i));
+function useJoker(k){if(G.used[k]||G.phase!=='ask')return;
+  if(k==='fifty'){const c=G.qs[G.lvl].c;G.gone=shuffle([0,1,2,3].filter(i=>i!==c)).slice(0,2);if(G.gone.includes(G.sel))G.sel=-1;G.used.fifty=true;render()}
+  else if(k==='klasse'){votes=[0,0,0,0];drawVote();open('ovA')}
+  else if(k==='publikum'){G.res.push({type:'bars',title:'Publikumsjoker',v:fakePoll(),anim:true});G.used.publikum=true;render()}
+  else if(k==='telefon'){phonePick();open('ovP')}
+}
+/* fiktives Publikum: empfohlene Antwort ist mit sinkender Wahrscheinlichkeit die richtige */
+function fakePoll(){const d=diffNow(),c=G.qs[G.lvl].c,vis=visible();
+  let P=.92-.57*d;if(vis.length===2)P=Math.min(.96,P+.08);
+  const rec=Math.random()<P?c:rnd(vis.filter(i=>i!==c));
+  const top=vis.length===2?52+Math.random()*(30*(1-d)+6):34+Math.random()*(34*(1-d)+6);
+  const others=vis.filter(i=>i!==rec);let v=[0,0,0,0];
+  for(let t=0;t<30;t++){const w=others.map(()=>Math.random()+.15),ws=w.reduce((a,b)=>a+b,0);
+    others.forEach((i,k)=>v[i]=(100-top)*w[k]/ws);if(others.every(i=>v[i]<top-4))break;others.forEach(i=>v[i]=(100-top)/others.length)}
+  v[rec]=top;v=v.map(Math.round);v[rec]+=100-v.reduce((a,b)=>a+b,0);return v}
+function drawVote(){$('vote').innerHTML=votes.map((n,i)=>{const off=G.gone.includes(i);
+  return `<div class="${off?'off':''}"><strong>${L[i]}</strong><output>${n}</output><div class="pm"><button data-v="${i}" data-d="-1" ${off?'disabled':''} aria-label="${L[i]} minus">−</button><button data-v="${i}" data-d="1" ${off?'disabled':''} aria-label="${L[i]} plus">+</button></div></div>`}).join('');
+  $('bShow').disabled=!votes.some(Boolean)}
+function showVote(){if(!votes.some(Boolean))return;G.res.push({type:'bars',title:`Klassenjoker · ${votes.reduce((a,b)=>a+b,0)} Stimmen`,v:votes.slice(),anim:true});G.used.klasse=true;close('ovA');render()}
+
+const PH={sure:['Das weiß ich genau: {X}.','Ganz klar {X} – da bin ich mir sicher!','{X}. Hundertprozentig.'],
+  mid:['Ich würde {X} nehmen, ziemlich sicher.','Ich glaube, es ist {X}.','Mein Gefühl sagt {X}.'],
+  unsure:['Puh, schwierig … vielleicht {X}?','Ich bin mir echt nicht sicher, eher {X}.','Ich rate mal: {X}. Verlass dich nicht drauf!']};
+function phonePick(){$('hP').textContent='Telefonjoker – wen rufst du an?';$('bHang').textContent='Abbrechen';
+  $('phoneBody').innerHTML=`<div class="people">${cfg.people.map((p,i)=>`<button class="person" data-p="${i}">${PERSON}<b>${esc(p.n||'Person '+(i+1))}</b><span>${esc(p.d||'')}</span></button>`).join('')}</div>`}
+function phoneCall(i){
+  const p=cfg.people[i],r=REL[p.r]||REL.mittel,d=diffNow(),q=G.qs[G.lvl],vis=visible();
+  let P=r.b-r.s*d;if(vis.length===2)P+=.08;P=Math.max(.15,Math.min(.97,P));
+  const knows=Math.random()<P,ans=knows?q.c:rnd(vis.filter(k=>k!==q.c));
+  const conf=knows?(Math.random()<.85-.6*d?'sure':Math.random()<.6?'mid':'unsure'):(Math.random()<.25?'sure':Math.random()<.5?'mid':'unsure');
+  const text=rnd(PH[conf]).replace('{X}',`${L[ans]} – ${q.a[ans]}`);
+  G.used.telefon=true;
+  const name=p.n||'Person '+(i+1);
+  $('hP').textContent='Telefonjoker – '+name;$('bHang').textContent='Auflegen';
+  $('phoneBody').innerHTML=`<div class="call"><svg class="ring" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" stroke="#2a3290"/><circle id="arc" cx="75" cy="75" r="64" stroke="#e9c46a" stroke-dasharray="402" stroke-dashoffset="0" transform="rotate(-90 75 75)" stroke-linecap="round" style="transition:stroke-dashoffset 1s linear"/><text id="sec" x="75" y="91" text-anchor="middle">30</text></svg><div class="bubble wait" id="bub">Es klingelt bei ${esc(name)} … Lies die Frage und die Antworten vor.</div></div>`;
+  let s=30;clearInterval(callTimer);
+  callTimer=setInterval(()=>{s--;const el=$('sec');if(!el){clearInterval(callTimer);return}el.textContent=s;$('arc').style.strokeDashoffset=402*(1-s/30);
+    if(s===24){const b=$('bub');b.className='bubble';b.textContent='„'+text+'“';G.res.push({type:'phone',name,text});renderPanel()}
+    if(s<=0){clearInterval(callTimer);$('bHang').textContent='Zeit ist um – schließen';const b=$('bub');if(b.classList.contains('wait')){b.className='bubble';b.textContent='„'+text+'“';G.res.push({type:'phone',name,text});renderPanel()}}},1000);
+  render();
+}
+
+/* Dialoge */
+function open(id){$(id).classList.add('on')}
+function close(id){$(id).classList.remove('on');if(id==='ovP'){clearInterval(callTimer)}}
+function check(){const r=parse($('src').value);const s=$('status');
+  const lv=[...new Set(r.out.map(q=>q.s??'–'))].sort().map(v=>`${v}: ${r.out.filter(q=>(q.s??'–')===v).length}`).join(', ');
+  s.className='status'+(r.err.length?' err':'');
+  s.textContent=`${r.out.length} Fragen erkannt (Stufen ${lv||'–'})`+(r.err.length?` · ${r.err.length} Problem(e): ${r.err.slice(0,3).join('; ')}${r.err.length>3?' …':''}`:'')+(r.out.length>15?' · pro Spiel werden 15 ausgewählt':'');
+  $('bApply').disabled=!r.out.length}
+function openQ(){$('src').value=cfg.src;$('title').value=cfg.title;$('oDiff').checked=cfg.diff;$('shQ').checked=cfg.shQ;$('shA').checked=cfg.shA;$('unit').value=cfg.unit;
+  $('jOpts').innerHTML=JOK.map(j=>`<label><input type="checkbox" data-jo="${j.k}" ${cfg.jok[j.k]?'checked':''}> ${j.name}</label>`).join('');
+  $('pp').innerHTML='<span class="h">Name</span><span class="h">Beschreibung (für die Klasse sichtbar)</span><span class="h">Trefferquote</span>'+cfg.people.map((p,i)=>`<input type="text" id="pn${i}" value="${esc(p.n)}" aria-label="Name Person ${i+1}"><input type="text" id="pd${i}" value="${esc(p.d)}" aria-label="Beschreibung Person ${i+1}"><select id="pr${i}" aria-label="Trefferquote Person ${i+1}">${Object.keys(REL).map(k=>`<option value="${k}" ${p.r===k?'selected':''}>${REL[k].t}</option>`).join('')}</select>`).join('');
+  check();open('ovQ')}
+function apply(){const jok={};document.querySelectorAll('[data-jo]').forEach(c=>jok[c.dataset.jo]=c.checked);
+  cfg={src:$('src').value,title:$('title').value.trim(),diff:$('oDiff').checked,shQ:$('shQ').checked,shA:$('shA').checked,unit:$('unit').value,jok,
+    people:[0,1,2].map(i=>({n:$('pn'+i).value.trim(),d:$('pd'+i).value.trim(),r:$('pr'+i).value}))};
+  store.set('wwm.cfg2',JSON.stringify(cfg));close('ovQ');newGame()}
+
+$('answers').addEventListener('click',e=>{const b=e.target.closest('.ans');if(b)pick(+b.dataset.i)});
+$('ctrl').addEventListener('click',e=>{const id=e.target.id;
+  if(['cLock','cReveal','cNext','cEnd'].includes(id))step();
+  else if(id==='cUndo'){G.phase='ask';render()}
+  else if(id==='cStop')end('stop');
+  else if(id==='cNew')newGame()});
+$('jokers').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(b)useJoker(b.dataset.j)});
+$('vote').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;const i=+b.dataset.v;votes[i]=Math.max(0,votes[i]+ +b.dataset.d);drawVote()});
+$('phoneBody').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)phoneCall(+b.dataset.p)});
+$('bHang').onclick=()=>close('ovP');
+$('bShow').onclick=showVote;$('bAcancel').onclick=()=>close('ovA');
+$('bQ').onclick=openQ;$('bNew').onclick=newGame;$('bCancel').onclick=()=>close('ovQ');$('bApply').onclick=apply;
+$('bEx').onclick=()=>{$('src').value=EXAMPLE;check()};
+$('bCopy').onclick=async()=>{const t='Frage;Antwort A;Antwort B;Antwort C;Antwort D;Richtig;Stufe\nWie viele Tage hat eine Woche?;5;6;7;8;C;1';
+  try{await navigator.clipboard.writeText(t);$('status').textContent='Vorlage in die Zwischenablage kopiert.'}catch(e){$('src').value=t+'\n'+$('src').value;check()}};
+$('src').addEventListener('input',check);
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{const t=String(r.result);if(t.includes(String.fromCharCode(65533))){const r2=new FileReader();r2.onload=()=>{$('src').value=String(r2.result);check()};r2.readAsText(f,'windows-1252');return}
+    $('src').value=t;if(!$('title').value)$('title').value=f.name.replace(/\.[^.]+$/,'');check()};
+  r.readAsText(f,'utf-8');e.target.value=''});
+$('bEndClose').onclick=()=>close('ovEnd');$('bEndNew').onclick=newGame;
+const de=document.documentElement;
+const fsOK=!!(de.requestFullscreen||de.webkitRequestFullscreen);
+if(!fsOK)$('bFs').hidden=true;
+function fs(){const d=document;try{if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const p=(de.requestFullscreen||de.webkitRequestFullscreen).call(de);if(p&&p.catch)p.catch(()=>{})}}catch(e){}}
+$('bFs').onclick=fs;
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('textarea,input,select'))return;
+  const ov=document.querySelector('.ov.on');
+  if(e.key==='Escape'&&ov){close(ov.id);return}
+  if(ov)return;
+  const k=e.key.toUpperCase();
+  if(k.length===1&&L.includes(k)){pick(L.indexOf(k));e.preventDefault()}
+  else if(e.key==='Enter'){if(document.activeElement)document.activeElement.blur();step();e.preventDefault()}
+  else if(k==='F'&&fsOK)fs();
+});
+newGame();
+}
+</script>
+<script>/* In der Spielesammlung: Knopf zur Übersicht */
+try{if(window.parent!==window){const h=document.getElementById("bHome");h.hidden=false;h.onclick=()=>parent.postMessage({type:"spiele-home"},"*")}}catch(e){}</script>
+</body>
+</html>
