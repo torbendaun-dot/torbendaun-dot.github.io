@@ -32,6 +32,8 @@ input:not([type=checkbox],[type=radio],[type=file]),select,textarea{width:100%;m
 .essenheute{background:var(--gelb);color:#131a3d;border-radius:4px;padding:16px 18px;margin-top:32px;width:100%;text-align:left;display:block}.essenheute strong{display:block;font-size:21px;line-height:1.2}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button,.chips span{min-height:44px;display:flex;align-items:center;padding:6px 15px;border:2px solid var(--line);border-radius:99px;font-weight:600;overflow-wrap:anywhere}.chips [aria-pressed=true],.chips input:checked+span{background:var(--satt);border-color:var(--satt);color:#fff}
 .chips label{position:relative;max-width:100%}.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.chips input:focus-visible+span{outline:3px solid var(--gelb);outline-offset:2px}
+/* Einkauf */
+.abt{margin-top:24px}.abt h2{font-size:19px;background:var(--feld);border-radius:8px;padding:9px 12px}
 /* Essen */
 .woche{display:flex;justify-content:space-between;align-items:center;background:var(--feld);border-radius:10px;margin-bottom:8px}
 .tagz{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:2px solid var(--line)}.tagz>div:first-child{text-align:center;line-height:1.1}.tagz>div:first-child b{display:block;font-size:26px;font-weight:800}.istheute>div:first-child{background:var(--satt);color:#fff;border-radius:8px;padding:7px 0;align-self:start}

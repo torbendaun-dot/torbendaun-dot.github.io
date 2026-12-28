@@ -1,8 +1,8 @@
 // Hält die Programmdateien offline bereit. Eure Daten verwaltet Firebase selbst.
 // WICHTIG: Nach jeder Änderung an einer Datei die VERSION erhöhen (Ausnahme: config.js).
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'haushalt-' + VERSION;
-const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'daten.js', 'logik.js', 'config.js', 'firebase.js', 'schrift.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'daten.js', 'logik.js', 'einkauf.js', 'config.js', 'firebase.js', 'schrift.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('haushalt-') && k !== CACHE) await caches.delete(k);

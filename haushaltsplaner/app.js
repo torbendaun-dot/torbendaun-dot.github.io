@@ -1,5 +1,6 @@
 import * as D from './daten.js';
 import * as L from './logik.js';
+import * as E from './einkauf.js';
 
 const $ = i => document.getElementById(i), S = D.S;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -73,7 +74,9 @@ function zeigeAufgaben() {
 function zeigeEinkauf() {
   const l = liste('einkauf').sort((a, b) => a.erstellt - b.erstellt), auf = l.filter(x => !x.erledigt), ab = l.filter(x => x.erledigt);
   const z = x => `<div class="auf ${x.erledigt ? 'fertig' : ''}"><button class="hak" role="checkbox" aria-checked="${!!x.erledigt}" aria-label="${esc(x.text)}" data-do="ehak" data-id="${esc(x.id)}"></button><button class="titel" data-do="eintrag" data-id="${esc(x.id)}"><strong>${x.mal > 1 ? x.mal + ' × ' : ''}${esc(x.text)}</strong>${x.fuer ? `<span class="klein soft">für ${esc(x.fuer)}</span>` : ''}</button><span></span></div>`;
-  $('einkauf').innerHTML = (auf.map(z).join('') || `<p class="leer">${ab.length ? 'Alles im Wagen.' : 'Die Liste ist leer. Zutaten kommen auch direkt aus dem Essensplan.'}</p>`) + (ab.length ? `<div class="runde"><div class="kopf" style="margin:0"><h2>Abgehakt</h2><button class="text" data-do="aufraeumen">Abgehakte entfernen</button></div>${ab.map(z).join('')}</div>` : '');
+  const kats = E.listeVon(einst()), gelernt = S.haushalt.get('einkaufswissen')?.zuordnung, gruppen = new Map(kats.map(k => [k, []]));
+  auf.forEach(x => gruppen.get(E.kategorieVon(x.text, gelernt, kats)).push(x));
+  $('einkauf').innerHTML = ([...gruppen].filter(([, g]) => g.length).map(([k, g]) => `<div class="abt"><h2>${esc(k)}</h2>${g.map(z).join('')}</div>`).join('') || `<p class="leer">${ab.length ? 'Alles im Wagen.' : 'Die Liste ist leer. Zutaten kommen auch direkt aus dem Essensplan.'}</p>`) + (ab.length ? `<div class="runde"><div class="kopf" style="margin:0"><h2>Abgehakt</h2><button class="text" data-do="aufraeumen">Abgehakte entfernen</button></div>${ab.map(z).join('')}</div>` : '');
   $('d-einkauf').innerHTML = [...new Set(liste('gerichte').flatMap(g => g.zutaten || []))].slice(0, 300).map(t => `<option value="${esc(t)}">`).join('');
 }
 function zeigeEssen() {
@@ -126,8 +129,11 @@ const F = {
     weg(x) { D.loesche('aufgaben', x.id); toast('Aufgabe gelöscht', () => D.setze('aufgaben', x)); }, slot: 'aufgaben'
   },
   eintrag: {
-    bau: (a, x) => rahmen('Eintrag ändern', ein('x-titel', 'Was?', x.text, 'maxlength="120"') + ein('x-n', 'Wie oft?', x.mal || 1, 'inputmode="numeric" maxlength="3"'), 'Löschen'),
-    sichern(x) { const n = +wert('x-n'); if (!wert('x-titel')) return fehler('Der Eintrag braucht einen Namen.'); if (!(Number.isInteger(n) && n > 0)) return fehler('Bitte gib eine Zahl ab 1 ein.'); D.aendere('einkauf', x.id, { text: wert('x-titel'), mal: n }); return true; },
+    bau: (a, x) => rahmen('Eintrag ändern', ein('x-titel', 'Was?', x.text, 'maxlength="120"') + ein('x-n', 'Wie oft?', x.mal || 1, 'inputmode="numeric" maxlength="3"') + feld('x-abt', 'Kategorie', `<select id="x-abt">${optionen(E.listeVon(einst()).map(k => [k, k]), E.kategorieVon(x.text, S.haushalt.get('einkaufswissen')?.zuordnung, E.listeVon(einst())))}</select>`) + '<p class="klein soft">Die App merkt sich deine Zuordnung fürs nächste Mal.</p>', 'Löschen'),
+    sichern(x) { const n = +wert('x-n'); if (!wert('x-titel')) return fehler('Der Eintrag braucht einen Namen.'); if (!(Number.isInteger(n) && n > 0)) return fehler('Bitte gib eine Zahl ab 1 ein.'); const t = wert('x-titel'), w = S.haushalt.get('einkaufswissen')?.zuordnung || {}, k = $('x-abt').value;
+      if (offen.abtGewaehlt && k !== E.kategorieVon(t, w, E.listeVon(einst()))) D.setze('haushalt', { id: 'einkaufswissen', zuordnung: { ...w, [E.nameOhneMenge(t)]: k } });
+      D.aendere('einkauf', x.id, { text: t, mal: n }); return true; },
+    sync(e) { if (e?.id === 'x-abt') offen.abtGewaehlt = true; },
     weg(x) { D.loesche('einkauf', x.id); toast('Eintrag gelöscht', () => D.setze('einkauf', x)); }, slot: 'einkauf'
   },
   mahl: {
@@ -154,12 +160,12 @@ const F = {
   einstellungen: {
     bau() { const e = einst(), z = S.haushalt.get('zugang')?.emails || [];
       return `<form novalidate><div class="kopf"><h2>Einstellungen</h2><button type="button" class="text" data-do="zu">Schließen</button></div>
-      <h3>Höchstens so viele Aufgaben</h3><div class="drei">${ein('x-t', 'Pro Tag', e.maxTag ?? 3, 'inputmode="numeric" maxlength="2"')}${ein('x-w', 'Pro Woche', e.maxWoche ?? 1, 'inputmode="numeric" maxlength="2"')}${ein('x-m', 'Pro Monat', e.maxMonat ?? 1, 'inputmode="numeric" maxlength="2"')}</div><p class="fehler" id="x-err" role="alert" hidden></p><div><button class="haupt">Speichern</button></div>
+      <h3>Höchstens so viele Aufgaben</h3><div class="drei">${ein('x-t', 'Pro Tag', e.maxTag ?? 3, 'inputmode="numeric" maxlength="2"')}${ein('x-w', 'Pro Woche', e.maxWoche ?? 1, 'inputmode="numeric" maxlength="2"')}${ein('x-m', 'Pro Monat', e.maxMonat ?? 1, 'inputmode="numeric" maxlength="2"')}</div>${feld('x-abts', 'Kategorien der Einkaufsliste', `<textarea id="x-abts" rows="7" maxlength="1500">${esc(E.listeVon(e).filter(k => k !== E.SONST).join('\n'))}</textarea>`)}<p class="klein soft">Eine pro Zeile, am besten in der Reihenfolge eures Ladens. „${E.SONST}“ steht immer am Ende.</p><p class="fehler" id="x-err" role="alert" hidden></p><div><button class="haupt">Speichern</button></div>
       <h3>Personen</h3><div>${sort(liste('personen'), p => p.name).map(p => `<div class="reihe"><button type="button" data-do="person" data-id="${esc(p.id)}"><strong>${esc(p.name)}</strong>${p.email ? `<br><span class="klein soft">${esc(p.email)}</span>` : ''}</button></div>`).join('')}</div><div><button type="button" class="zweit" data-do="person">Person hinzufügen</button></div>
       <h3>Zugang</h3><p class="klein soft">Diese Google-Konten dürfen die App nutzen, zusätzlich zur Verwalterin oder zum Verwalter. Nur diese Person kann die Liste ändern.</p><div>${z.map(m => `<div class="reihe"><span>${esc(m)}</span><button type="button" class="text rot" data-do="ausladen" data-id="${esc(m)}">Entfernen</button></div>`).join('')}</div><div class="zeile"><input id="x-ein" type="email" inputmode="email" placeholder="name@gmail.com" aria-label="Google-Adresse einladen"><button type="button" class="zweit" data-do="einladen">Einladen</button></div>
       <h3>Sicherung</h3><div class="akt" style="justify-content:flex-start"><button type="button" class="zweit" data-do="export">Exportieren</button><button type="button" class="zweit" data-do="import">Importieren</button></div>
       <p class="klein soft">Angemeldet als ${esc(ich?.email)}</p><div><button type="button" class="zweit" data-do="abmelden">${D.istDemo() ? 'Demo beenden' : 'Abmelden'}</button></div></form>`; },
-    sichern() { const n = ['x-t', 'x-w', 'x-m'].map(i => wert(i) === '' ? NaN : +wert(i)); if (n.some(v => !Number.isInteger(v) || v < 0 || v > 20)) return fehler('Bitte Zahlen von 0 bis 20 eingeben.'); D.setze('haushalt', { ...einst(), id: 'einstellungen', maxTag: n[0], maxWoche: n[1], maxMonat: n[2] }); toast('Gespeichert'); return true; }
+    sichern() { const n = ['x-t', 'x-w', 'x-m'].map(i => wert(i) === '' ? NaN : +wert(i)); if (n.some(v => !Number.isInteger(v) || v < 0 || v > 20)) return fehler('Bitte Zahlen von 0 bis 20 eingeben.'); D.setze('haushalt', { ...einst(), id: 'einstellungen', maxTag: n[0], maxWoche: n[1], maxMonat: n[2], abteilungen: [...new Set(zeilen(wert('x-abts')))] }); toast('Gespeichert'); return true; }
   }
 };
 const zeilen = t => t.split('\n').map(z => z.trim()).filter(Boolean).slice(0, 80);
@@ -183,7 +189,10 @@ const gueltig = { aufgaben: d => text(d.titel) && TYP[d.typ] && tagOk(d.faellig)
 function importiere() {
   const f = document.createElement('input'); f.type = 'file'; f.hidden = true; document.body.append(f); f.oncancel = () => f.remove();
   f.onchange = async () => { const d = f.files[0]; f.remove(); if (!d) return; let l = [];
-    try { const j = JSON.parse(await d.text()); if (j.app === 'haushalt') for (const s in gueltig) for (const x of j[s] || []) if (/^[\w-]{1,60}$/.test(x?.id) && gueltig[s](x)) l.push([s, x]); } catch {}
+    try { const j = JSON.parse(await d.text()); if (j.app === 'haushalt') for (const s in gueltig) for (const x of j[s] || []) if (/^[\w-]{1,60}$/.test(x?.id) && gueltig[s](x)) l.push([s, x]);
+      if (j.app === 'haushalt') { const w = j.einkaufswissen?.zuordnung, e = j.einstellungen;
+        if (w && Object.values(w).every(text)) l.push(['haushalt', { id: 'einkaufswissen', zuordnung: w }]);
+        if (e && ['maxTag', 'maxWoche', 'maxMonat'].every(k => e[k] == null || Number.isInteger(e[k])) && (!e.abteilungen || e.abteilungen.every(text))) l.push(['haushalt', { ...e, id: 'einstellungen' }]); } } catch {}
     if (!l.length) return toast('Darin steckt keine Sicherung der Haushalts-App.');
     if (!navigator.onLine) return toast('Zum Importieren bitte online sein.');
     try { await D.setzeViele(l); schliesse(); toast(`${l.length} Einträge importiert`); } catch (e) { meldeFehler(e); } };
@@ -208,7 +217,7 @@ const DO = {
   weg() { const { art, x } = offen; F[art].weg(x); schliesse(); },
   einladen() { const m = wert('x-ein').toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(m)) return fehler('Bitte gib eine vollständige E-Mail-Adresse ein.'); D.setze('haushalt', { id: 'zugang', emails: [...new Set([...(S.haushalt.get('zugang')?.emails || []), m])] }); if (!liste('personen').some(p => p.email === m)) toast('Eingeladen. Die Person kann sich jetzt anmelden.'); setTimeout(() => offen?.art === 'einstellungen' && oeffne('einstellungen'), 50); },
   ausladen(d) { D.setze('haushalt', { id: 'zugang', emails: S.haushalt.get('zugang').emails.filter(m => m !== d.id) }); setTimeout(() => offen?.art === 'einstellungen' && oeffne('einstellungen'), 50); },
-  export() { speichereDatei(`haushalt-sicherung-${heute()}.json`, JSON.stringify({ app: 'haushalt', version: 1, ...Object.fromEntries(Object.keys(gueltig).map(s => [s, liste(s)])) }, null, 1)); toast('Exportiert. Die Datei liegt bei deinen Downloads.'); },
+  export() { speichereDatei(`haushalt-sicherung-${heute()}.json`, JSON.stringify({ app: 'haushalt', version: 1, einstellungen: S.haushalt.get('einstellungen'), einkaufswissen: S.haushalt.get('einkaufswissen'), ...Object.fromEntries(Object.keys(gueltig).map(s => [s, liste(s)])) }, null, 1)); toast('Exportiert. Die Datei liegt bei deinen Downloads.'); },
   import: importiere, abmelden() { try { localStorage.removeItem('haushalt-plan'); } catch {} if (!D.istDemo() && !navigator.onLine) return fehler('Zum Abmelden bitte online sein, sonst gehen nicht übertragene Änderungen verloren.'); D.abmelden(); },
   async anmelden(d, b) { b.disabled = true; try { await D.anmelden(); } catch (e) { b.disabled = false; const t = { 'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'Der Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite.', 'auth/unauthorized-domain': `Die Adresse ${location.hostname} ist in Firebase noch nicht freigegeben (README, Schritt 3).`, 'auth/operation-not-allowed': 'Die Google-Anmeldung ist in Firebase noch nicht eingeschaltet (README, Schritt 3).', 'auth/configuration-not-found': 'Die Google-Anmeldung ist in Firebase noch nicht eingeschaltet (README, Schritt 3).', 'auth/network-request-failed': 'Keine Verbindung zu Google.' }[e.code] ?? `Anmeldung fehlgeschlagen (${e.code || e.message}).`; const p = $('tor').querySelector('.fehler'); p.textContent = t; p.hidden = !t; } },
   demo() { lokal = null; D.starteDemo(); }, neuladen: () => location.reload()

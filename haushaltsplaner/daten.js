@@ -90,6 +90,6 @@ export function starteDemo() {
   const g = (id, name, zutaten) => S.gerichte.set(id, { id, name, zutaten, notiz: '' });
   g('g1', 'Spaghetti mit Tomatensoße', ['500 g Spaghetti', '2 Dosen Tomaten', '1 Zwiebel', 'Parmesan']); g('g2', 'Linsensuppe', ['250 g rote Linsen', '3 Möhren', '1 Zwiebel']); g('g3', 'Ofengemüse mit Feta', ['1 kg Kartoffeln', '2 Paprika', '1 Feta']);
   ['g1', 'g3', 'g2'].forEach((x, n) => S.essen.set('e' + n, { id: 'e' + n, tag: plusTage(h, n), gericht: x, text: S.gerichte.get(x).name, erstellt: t + n, uebernommen: false }));
-  ['Milch', 'Haferflocken', 'Spülmittel'].forEach((x, n) => S.einkauf.set('k' + n, { id: 'k' + n, text: x, mal: 1, erledigt: n === 1, erstellt: t + n }));
+  ['Milch', 'Haferflocken', 'Spülmittel', '1 kg Äpfel', 'Zahnpasta', 'Möhren', 'Toilettenpapier'].forEach((x, n) => S.einkauf.set('k' + n, { id: 'k' + n, text: x, mal: 1, erledigt: n === 1, erstellt: t + n }));
   status('bereit', { uid: 'p1', name: 'Alex', email: 'demo@example.com' }); melde();
 }

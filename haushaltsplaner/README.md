@@ -51,6 +51,14 @@ GitHub meldet eventuell einen gefundenen „Google API Key“. Bei Firebase-Web-
 - Der Rhythmus zählt ab dem Tag des Erledigens, außer es ist ein fester Wochentag gewählt.
 - Die Höchstzahlen gelten für den ganzen Haushalt und sind in den Einstellungen änderbar.
 
+## Kategorien der Einkaufsliste
+
+Einträge werden automatisch einsortiert, die Wörter dafür stehen in `einkauf.js`. Passt etwas nicht: Eintrag antippen und Kategorie wählen, die App merkt sich das für alle. Namen und Reihenfolge der Kategorien stehen in den Einstellungen.
+
+## Aktualisieren
+
+Geänderte Dateien hochladen, aber **die eigene ausgefüllte `config.js` nicht überschreiben**. Eure Daten liegen in Firebase und bleiben erhalten.
+
 ## Ändern
 
 Kein Build-Schritt nötig. Nach jeder Änderung `VERSION` in `sw.js` erhöhen (bei `config.js` nicht nötig). `firebase.js` ist die gebündelte Firebase-Bibliothek 13.5.1 (Apache-Lizenz 2.0), Schrift: Rethink Sans (SIL Open Font License 1.1).
