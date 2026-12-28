@@ -1,0 +1,33 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{datenbank}/documents {
+
+    // HIER die Google-Adresse der Person eintragen, die den Haushalt verwaltet:
+    function verwalter() {
+      return 'HIER-EURE-ADRESSE-EINTRAGEN';
+    }
+
+    function angemeldet() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function istVerwalter() {
+      return angemeldet() && request.auth.token.email.lower() == verwalter().lower();
+    }
+    // Alle anderen brauchen eine Einladung. Die Liste pflegt der Verwalter in der App.
+    function mitglied() {
+      return istVerwalter() || (angemeldet() &&
+        request.auth.token.email.lower() in get(/databases/$(datenbank)/documents/haushalt/zugang).data.emails);
+    }
+
+    match /haushalt/{id} {
+      allow read: if mitglied();
+      allow write: if istVerwalter() || (id != 'zugang' && mitglied());
+    }
+    match /aufgaben/{id} { allow read, write: if mitglied(); }
+    match /einkauf/{id}  { allow read, write: if mitglied(); }
+    match /gerichte/{id} { allow read, write: if mitglied(); }
+    match /essen/{id}    { allow read, write: if mitglied(); }
+    match /personen/{id} { allow read, write: if mitglied(); }
+    // Alles andere ist gesperrt.
+  }
+}

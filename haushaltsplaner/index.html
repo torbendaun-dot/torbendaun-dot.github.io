@@ -1,1 +1,46 @@
-
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Haushalt</title>
+<meta name="description" content="Gemeinsame Haushalts-App: Aufgaben, Einkaufsliste und Essensplan.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.googleapis.com; frame-src https://*.firebaseapp.com https://*.web.app https://accounts.google.com; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#2447c8">
+<meta name="apple-mobile-web-app-title" content="Haushalt">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<div id="tor" class="tor"><div class="karte"><h1>Haushalt</h1><p>Einen Moment.</p></div></div>
+<p id="hinweis" role="status" hidden></p>
+<main id="app" hidden>
+<section id="v-heute">
+  <header class="tuch"><div class="karte" id="kopf"></div></header>
+  <div class="blatt"><div class="chips" id="wer"></div><div id="heute"></div></div>
+</section>
+<section id="v-aufgaben" hidden><div class="blatt">
+  <div class="kopf"><h1>Aufgaben</h1><button class="haupt" data-do="aufgabe">Neue Aufgabe</button></div>
+  <div class="chips" id="f-typ" role="group" aria-label="Art der Aufgabe"></div>
+  <input type="search" id="q-text" placeholder="Aufgabe suchen" aria-label="Aufgabe suchen">
+  <div class="zwei"><select id="q-kat" aria-label="Kategorie"></select><select id="q-per" aria-label="Person"></select></div>
+  <div id="aufgaben"></div></div>
+</section>
+<section id="v-einkauf" hidden><div class="blatt">
+  <div class="kopf"><h1>Einkaufsliste</h1></div>
+  <form id="neu-einkauf" class="zeile" autocomplete="off"><input id="e-text" maxlength="120" list="d-einkauf" placeholder="Was fehlt?" aria-label="Neuer Eintrag" enterkeyhint="done"><button class="haupt">Hinzufügen</button></form><datalist id="d-einkauf"></datalist>
+  <div id="einkauf"></div></div>
+</section>
+<section id="v-essen" hidden><div class="blatt">
+  <div class="kopf"><h1>Essensplan</h1><button class="zweit" data-do="gerichte">Gerichte</button></div>
+  <div class="woche"><button class="rund" data-do="woche" data-n="-1" aria-label="Vorherige Woche">‹</button><strong id="wochentitel"></strong><button class="rund" data-do="woche" data-n="1" aria-label="Nächste Woche">›</button></div>
+  <div id="essen"></div></div>
+</section>
+</main>
+<nav id="nav" aria-label="Bereiche" hidden><div>
+  <a href="#heute"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4zM9.500 14.500l2 2 3.500-4"/></svg>Heute</a>
+  <a href="#aufgaben"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M4 6l1.200 1.200L7.500 5M4 12l1.200 1.200L7.500 11M4 18l1.200 1.200L7.500 17"/></svg>Aufgaben</a>
+  <a href="#einkauf"><svg viewBox="0 0 24 24"><path d="M3 4h2.500l2 11h10.500l2-8H6.200"/><circle cx="9" cy="19.500" r="1.300"/><circle cx="16.500" cy="19.500" r="1.300"/></svg>Einkauf</a>
+  <a href="#essen"><svg viewBox="0 0 24 24"><path d="M7 3v18M4 3v5c0 2 1 3 3 3s3-1 3-3V3M17 21v-8M17 13c-3 0-3-10 0-10s3 10 0 10z"/></svg>Essen</a></div></nav>
+<dialog id="blatt" aria-label="Eingabe"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="app.js"></script>
+</body></html>
