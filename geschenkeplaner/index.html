@@ -1,1 +1,55 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geschenkeplaner</title>
+<meta name="description" content="Personen, Anlässe, Geschenkideen und Erinnerungen. Läuft offline, alle Daten bleiben auf dem Gerät.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<meta name="theme-color" content="#b8124f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<p id="note" role="status" hidden></p>
+<main>
+<section id="v-anlaesse">
+  <div class="hero">
+    <svg viewBox="0 0 210 262" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+      <path fill="#ffc83a" d="M112 0h40v262h-40z"/><path fill="#e09f14" d="M145 0h7v262h-7z"/><path fill="#ffc83a" d="M0 116h210v36H0z"/><path fill="#e09f14" d="M0 146h210v6H0z"/>
+      <path fill="#7d0a35" opacity=".45" d="M132 146c-28 6-54 40-60 72l22-8 12 20c6-32 18-60 30-76 10 20 20 46 26 74l14-18 22 10c-6-32-30-66-58-74z"/>
+      <path fill="#f0b321" d="M128 136c-24 8-50 40-56 70l22-7 12 19c4-30 16-60 28-74zM136 136c26 8 50 42 54 72l-20-9-13 17c-4-30-14-58-26-72z"/>
+      <path fill="#ffc83a" d="M130 134C106 90 60 72 48 96c-10 22 30 48 82 38zM134 134c20-46 62-66 74-42 10 22-24 50-74 42z"/>
+      <path fill="#d9930c" d="M122 129c-18-22-44-34-54-26-6 8 18 24 54 26zM142 129c16-24 38-36 48-28 6 8-14 26-48 28z"/>
+      <rect x="116" y="116" width="32" height="34" rx="10" fill="#ffda73"/><path fill="#e09f14" d="M138 117c8 2 10 5 10 10v13c0 6-4 10-10 10z"/>
+    </svg>
+    <div class="tag" id="tag"><h1>Geschenkeplaner</h1><p class="soft">Einen Moment, deine Daten werden geladen.</p></div>
+  </div>
+  <div class="wrap"><div id="offen"></div>
+    <div class="head"><h2>Anlässe</h2><button class="sec" data-do="occasion">Anlass anlegen</button></div>
+    <div id="occs"></div></div>
+</section>
+<section id="v-personen" hidden><div class="wrap">
+  <div class="head"><h1>Personen</h1><button class="sec" data-do="person">Person anlegen</button></div>
+  <input type="search" id="q-person" placeholder="Name oder Interesse suchen" aria-label="Personen suchen">
+  <div id="persons"></div></div>
+</section>
+<section id="v-person" hidden><div class="wrap" id="detail"></div></section>
 
+<section id="v-geschenke" hidden><div class="wrap">
+  <div class="head"><h1>Alle Geschenke</h1><button class="txt" data-do="backup">Einstellungen</button></div>
+  <input type="search" id="q-gift" placeholder="Geschenk oder Person suchen" aria-label="Geschenke suchen">
+  <div class="two" style="margin-top:10px"><select id="q-status" aria-label="Status"><option value="">Jeder Status</option><option value="idee">Ideen</option><option value="geplant">Geplant</option><option value="besorgt">Besorgt</option><option value="geschenkt">Geschenkt</option></select>
+  <select id="q-year" aria-label="Jahr"><option value="">Alle Jahre</option></select></div>
+  <p id="sum" style="margin:18px 0 8px"></p><div id="gifts"></div></div>
+</section>
+</main>
+<nav aria-label="Bereiche"><div>
+  <a href="#anlaesse"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 11h16M8 3v5M16 3v5"/></svg>Anlässe</a>
+  <a href="#personen"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg>Personen</a>
+  <a href="#geschenke"><svg viewBox="0 0 24 24"><path d="M4 12h16v9H4zM3 8h18v4H3zM12 8v13M12 8c-6 0-6-5-3-5 2 0 3 3 3 5zM12 8c6 0 6-5 3-5-2 0-3 3-3 5z"/></svg>Geschenke</a>
+  <button id="plus" data-do="gift"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neu</button></div></nav>
+<dialog id="sheet" aria-label="Eingabe"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="ideen.js"></script>
+<script src="app.js"></script>
+</body></html>
