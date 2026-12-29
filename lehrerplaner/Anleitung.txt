@@ -1,0 +1,36 @@
+MEIN LEHRERPLANER – EINRICHTUNG
+
+Computer
+  index.html doppelklicken. Immer dieselbe Datei am selben Ort und im selben
+  Browser öffnen, denn daran hängt der Gerätespeicher.
+
+iPad
+  Das iPad kann eine HTML-Datei aus „Dateien“ nur anzeigen, nicht als App
+  ausführen. Darum muss die leere App einmal auf eine https-Adresse. Dort liegen
+  nur die Programmdateien, niemals deine Einträge.
+  1. Diese Dateien auf einen Webspace legen, zum Beispiel den Schul-Webspace,
+     oder den entpackten Ordner auf https://app.netlify.com/drop ziehen und die
+     Seite dort mit einem kostenlosen Konto übernehmen. Ohne Konto wird sie
+     wieder gelöscht.
+  2. Die Adresse auf dem iPad in Safari öffnen.
+  3. Teilen > Zum Home-Bildschirm.
+  4. Ab jetzt nur noch über das Symbol öffnen. Einmal mit Internet starten,
+     danach läuft die App offline.
+  Achtung: Das Löschen des Symbols kann alle Einträge löschen. Vorher exportieren.
+
+Zwischen iPad und Computer wechseln
+  Einstellungen > Daten exportieren (am besten mit Passwort) > Datei per AirDrop,
+  Kabel oder USB-Stick übertragen > dort Einstellungen > Daten importieren.
+  Der Import ersetzt den Stand des Geräts vollständig. Danach auf diesem Gerät
+  weiterarbeiten und für den Rückweg wieder exportieren.
+
+Fehlzeiten importieren
+  Kurs öffnen > Fehlzeiten > Fehlzeiten importieren > AbsenceMatrix-Datei (.xls)
+  wählen. Normales A = entschuldigt, fettes A = unentschuldigt. Dieselbe oder eine
+  neuere Datei darf jederzeit erneut eingelesen werden, nichts zählt doppelt.
+
+Neue Version einspielen
+  Dateien an derselben Adresse ersetzen. Die Einträge bleiben erhalten. Beim
+  übernächsten Start läuft die neue Version.
+
+Schriften: Figtree und ABeeZee, SIL Open Font License 1.1 (siehe Schriftlizenzen.txt).
