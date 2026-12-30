@@ -33,4 +33,10 @@ Neue Version einspielen
   Dateien an derselben Adresse ersetzen. Die Einträge bleiben erhalten. Beim
   übernächsten Start läuft die neue Version.
 
+Neues Symbol auf dem iPad
+  Das iPad behält das alte Symbol, bis die App neu zum Home-Bildschirm
+  hinzugefügt wird. Reihenfolge: Daten exportieren und die Datei sichern, neue
+  Version unter derselben Adresse einspielen, altes Symbol löschen, Adresse in
+  Safari öffnen, Teilen > Zum Home-Bildschirm, Daten importieren.
+
 Schriften: Figtree und ABeeZee, SIL Open Font License 1.1 (siehe Schriftlizenzen.txt).
